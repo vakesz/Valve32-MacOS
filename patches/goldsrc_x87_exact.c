@@ -35,6 +35,38 @@ static const struct function engine[] = {
 	F("_Mod_PointInLeaf", 0xaca10, 0xa0),
 	F("_SV_AddToFatPVS", 0x52140, 0xe0),
 	F("_SV_AddToFatPAS", 0x52290, 0xf0),
+	F("_BoxOnPlaneSide", 0x243b0, 0x1b0), F("_PM_PointContents", 0x2a2b0, 0x150), F("_SurfaceAtPoint", 0x2cd90, 0x250),
+	// what monsters and thrown things touch on their way
+	F("_SV_HullForBsp", 0x6a710, 0x150),
+	F("_SV_HullForEntity", 0x6a860, 0xe0),
+	F("_SV_HullPointContents", 0x6af10, 0xb0),
+	F("_SV_RecursiveHullCheck", 0x6bb20, 0x5b0),
+	F("_SV_SingleClipMoveToEntity", 0x6c0d0, 0x5c0),
+	F("_SV_ClipToLinks", 0x6c6e0, 0x450),
+	F("_SV_MoveBounds", 0x6cdb0, 0xd0),
+	F("_SV_Move", 0x6b830, 0x2f0),
+	F("_SV_LinkContents", 0x6b340, 0x390),
+	F("_SV_PointContents", 0x6b6d0, 0xf0),
+	F("_SV_FindTouchedLeafs", 0x6afc0, 0x170),
+	F("_SV_LinkEdict", 0x6b130, 0x210),
+	F("_SV_CheckVelocity", 0x5e400, 0x140),
+	F("_SV_AddGravity", 0x5f1d0, 0x70),
+	F("_SV_PushEntity", 0x5f300, 0x1c0),
+	F("_SV_CheckWater", 0x603e0, 0x1c0),
+	F("_SV_RecursiveWaterLevel", 0x605a0, 0xc0),
+	F("_SV_CheckWaterTransition", 0x60a90, 0x230),
+	F("_PF_WaterMove", 0x61370, 0x380),
+	F("_ClipVelocity", 0x5e6b0, 0xc0),
+	F("_SV_FlyMove", 0x5e770, 0xa60),
+	F("_SV_RunThink", 0x5e540, 0xb0),
+	F("_SV_Physics_Toss", 0x60cc0, 0x6b0),
+	F("_SV_Physics_Step", 0x616f0, 0x6b0),
+	F("_SV_CopyEdictToPhysent", 0x64520, 0x410),
+	F("_SV_AddLinksToPM_", 0x649d0, 0x3a0),
+	F("_SV_AddLinksToPM", 0x64e00, 0x1c0),
+	F("_SV_CheckBottom", 0x5c4e0, 0x300),
+	F("_SV_movestep", 0x5cab0, 0x4a0),
+	F("_PF_traceline_DLL", 0x2c910, 0x240),
 	F("_SV_Physics_Pusher", 0x60160, 0x280),
 	F("_SV_Physics", 0x61da0, 0x3a0),
 	F("_SV_SetupMove", 0x66250, 0x7a0),
@@ -350,6 +382,50 @@ static int make_copies(struct image *img, const char *library, const struct func
 	return copied != 0;
 }
 
+// The other games compile the same movement and weapon code into libraries of their own, and
+// what their servers do for each monster, player and thing they send. Found by name.
+static const char *const shared_server[] = {
+	"__ZN12CBaseMonster11FInViewConeEP11CBaseEntityf", "__ZN12CBaseMonster11FInViewConeEP6Vector",
+	"__ZN12CBaseMonster4LookEi", "__ZN12CBaseMonster7RouteNewEv", "__ZN12CBaseMonster4MoveEf", "__ZN12CBaseMonster9CheckEnemyEP11CBaseEntity",
+	"__ZN12CBaseMonster12CheckAttacksEP11CBaseEntityf", "__ZN12CBaseMonster12MonsterThinkEv", "__ZN12CBaseMonster16MaintainScheduleEv",
+	"__ZN14CBaseAnimating18StudioFrameAdvanceEf", "__ZN10CTerrorist20GetScheduleFromTableEv", "__ZN17CCounterTerrorist20GetScheduleFromTableEv",
+	"__Z18UTIL_EntitiesInBoxPP11CBaseEntityiRK6VectorS4_i", "__ZN11CBasePlayer9WaterMoveEv", "__ZN11CBasePlayer17UpdatePlayerSoundEv",
+	"__ZN15CBasePlayerItem21SetObjectCollisionBoxEv", "__ZN11CBasePlayer9PostThinkEv", "__ZN11CBasePlayer8PreThinkEv",
+	"__ZN11CBasePlayer16GetAutoaimVectorEf", "__ZN11CBasePlayer17AutoaimDeflectionER6Vectorff",
+	"__Z12VectorAnglesPKfPf",
+	// Opposing Force's ropes
+	"__ZN5CRope13ComputeForcesEP14RopeSampleData", "__ZN5CRope13ComputeForcesEPP11CRopeSample", "__ZN5CRope12RK4IntegrateEfPP11CRopeSampleS2_",
+	"__ZN5CRope11traceModelsEPP12CRopeSegmentS2_", "__Z18getAlignmentAnglesRK6VectorS1_PS_", "__ZN5CRope15runSimOnSamplesEv",
+};
+static size_t by_name(struct image *img, const struct function *list, size_t count, struct function *found)
+{
+	size_t n = 0;
+	for (size_t i = 0; i < count; i++) {
+		const g32 fn = macho_local_sym(img, list[i].name);
+		const uint32_t size = fn ? macho_local_size(img, fn) : 0;
+		if (size) found[n++] = (struct function){ .name = list[i].name, .at = fn - macho_base(img), .size = size, .over = list[i].over };
+	}
+	return n;
+}
+enum { CLIENT_NAMES = sizeof client / sizeof *client, SERVER_NAMES = sizeof server / sizeof *server, MORE_NAMES = sizeof shared_server / sizeof *shared_server };
+static size_t shared_client_functions(struct image *img, struct function *found) { return by_name(img, client, CLIENT_NAMES, found); }
+static size_t shared_server_functions(struct image *img, struct function *found)
+{
+	struct function more[MORE_NAMES] = { 0 };
+	for (size_t i = 0; i < MORE_NAMES; i++) more[i].name = shared_server[i];
+	const size_t n = by_name(img, server, SERVER_NAMES, found);
+	return n + by_name(img, more, MORE_NAMES, found + n);
+}
+static int apply_shared_client(struct image *img)
+{
+	struct function found[CLIENT_NAMES];
+	return make_copies(img, "client.dylib", found, shared_client_functions(img, found));
+}
+static int apply_shared_server(struct image *img)
+{
+	struct function found[SERVER_NAMES + MORE_NAMES];
+	return make_copies(img, "the server", found, shared_server_functions(img, found));
+}
 static int apply_engine(struct image *img) { return make_copies(img, "hw.dylib", engine, sizeof engine / sizeof *engine); }
 static int apply_halflife(struct image *img) { return make_copies(img, "hw.dylib", halflife_engine, sizeof halflife_engine / sizeof *halflife_engine); }
 static int apply_client(struct image *img) { return make_copies(img, "client.dylib", client, sizeof client / sizeof *client); }
@@ -364,7 +440,7 @@ const struct guest_patch patch_goldsrc_x87_exact_engine = {
 };
 const struct guest_patch patch_goldsrc_x87_exact_halflife = {
 	.library = "hw.dylib",
-	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = HALF_LIFE,
+	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = ALL_GOLDSRC & ~(CS16 | CONDITION_ZERO),
 	.game = "Half-Life",
 	.what = "exact SSE2 copy of x87 code for visibility",
 	.apply = apply_halflife,
@@ -383,3 +459,27 @@ const struct guest_patch patch_goldsrc_x87_exact_server = {
 	.what = "exact SSE2 copies of x87 code for the server's movement",
 	.apply = apply_server,
 };
+#define SHARED_CLIENT_PATCH(id, title, client_hash) \
+	const struct guest_patch patch_##id##_x87_exact_client = { .library = "client.dylib", .sha256 = client_hash, .game = title, \
+		.what = "exact SSE2 copies of x87 code for movement and weapons", .apply = apply_shared_client }
+#define SHARED(id, title, client_hash, file, server_hash) \
+	SHARED_CLIENT_PATCH(id, title, client_hash); \
+	const struct guest_patch patch_##id##_x87_exact_server = { .library = file ".dylib", .sha256 = server_hash, .game = title, \
+		.what = "exact SSE2 copies of x87 code for the server's movement and monsters", .apply = apply_shared_server }
+SHARED(opposing_force, "Opposing Force", "9f6d343742906dce5cb8b143fcd7b3fc95e9f877664789a0f18cd2db7aa5edf7",
+       "opfor", "f4864acb35bf6d4952c09bf157a451208c78d66f1cf08e855263fd7971e7b846");
+SHARED(blue_shift, "Blue Shift", "64c5947b6efb86994c3f18b83736b2d441194f160d8742391b87a8e729431fb4",
+       "bshift", "23c7409952e528f6f738f5c082a1b385783b5d12889796250567bd24e093760e");
+SHARED(deleted_scenes, "Condition Zero Deleted Scenes", "d43e70bcedabb610f82b084d1ada8614426597c74be8339f0c9123161d20890f",
+       "cz", "ee7ebfddb3112fc8616ce4cd25d008a14571f6ffc083cf43a630698e22e1efb2");
+SHARED(tfc, "Team Fortress Classic", "5b019b181d46f4caf7e541b876b59f4e382a4435ca50f353b58ed536bc2c2588",
+       "tfc", "e6e47ad27f98d525a6c55ea64add14b4a0f42cd77c3077ea59562b5a448c4d10");
+SHARED(dod, "Day of Defeat", "93eb6e3a19855659c177468e94f67bf4fd956ba1360c9debb01a18b19f310d8d",
+       "dod", "f1cb471c766f7d7855ae5932128b438e835012b7321e1e4a60f549c8c3d018e3");
+SHARED(dmc, "Deathmatch Classic", "262a6e662a64c7d2f9e86de849cf21ae0900388fee74840c3d2aa9161a06d58f",
+       "dmc", "bd1b42d61d6b3f527829af27fe290856f7d70f2d6a6d98271085d41d1f44b83c");
+SHARED_CLIENT_PATCH(ricochet, "Ricochet", "912e1e1f3b05ac2161d94e14a932d06ab37021cf3d01672b61bf9b6165e506d8");	// its server is SSE2 already
+SHARED(halflife, "Half-Life", "ad30fb6a7eff0433d6076bfced572014757975fafd60cd9e473f3b94b7ffd728",
+       "hl", "dc1fa6aeb33944a78edab2a696ef59aac256e467fc728a6c71a4f0bd3a2752be");
+#undef SHARED
+#undef SHARED_CLIENT_PATCH

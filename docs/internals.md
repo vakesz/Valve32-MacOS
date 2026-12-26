@@ -147,11 +147,13 @@ the overview.
   (`guest/cxxrt/build.sh`), and `/usr/lib/libc++.1.dylib` is its libc++. `guest/rtstring.c` and `guest/iostream.cpp` match the
   memory layout of GCC 4's strings and streams, which programs partly inline.
 
-## Counter-Strike 1.6 and Half-Life
+## Counter-Strike 1.6, Half-Life and the other GoldSrc games
 
-Patches in `patches/` run only on the library build whose SHA-256 they name, and
-those marked `tested_games` only in the games they name, Counter-Strike 1.6 or
-Half-Life or both, not in other mods, which share the engine.
+Steam's `Half-Life` folder holds ten games that share one engine (`hw.dylib`): the two
+above, Condition Zero and its Deleted Scenes, Opposing Force, Blue Shift, Team Fortress
+Classic, Day of Defeat, Deathmatch Classic and Ricochet. Patches in `patches/` run only
+on the library build whose SHA-256 they name, and those marked `tested_games` only in
+the games they name (`goldsrc_game` in `src/main.c` tells which one runs), not in other mods.
 `src/patches.c` lists them in the order they must be applied.
 
 - **Video settings** (`patches/goldsrc_video.c`): fullscreen is always the
@@ -204,10 +206,24 @@ Half-Life or both, not in other mods, which share the engine.
   64 unconfirmed commands and stops predicting beyond that, so frames are spaced
   out before it gets there. It does nothing while a demo plays.
 
-The two games share the engine but have client and server libraries of their own,
-so each `client.dylib` has a list of its own in `goldsrc_x87.c`. The code that moves
-the skeletons of models is the same in both, and `goldsrc_client_math.c` replaces it
-in both. The other patches of `client.dylib` and `cs.dylib` are for Counter-Strike alone.
+- **The server's traces** (`patches/goldsrc_exact.c`): what monsters, players and thrown
+  things run into is found by `SV_RecursiveHullCheck`, a near copy of the one player
+  movement uses. `guest/fastlibc.c` has both. They differ in three ways: how far they
+  step back from a wall, what counts as see-through, and a hull of a single node.
+- **Folders as files** (`t_fopen` in `src/libc.c`): macOS opens a folder like a file.
+  Day of Defeat asks for one when a demo starts and stopped with "bad path name", so
+  here the folder counts as missing.
+
+Each game has a `client.dylib` of its own, except Condition Zero, whose client and
+server are the files of Counter-Strike 1.6 and get all of its patches. The others
+share most of their drawing code with Half-Life. `goldsrc_x87.c` finds it by name
+(`shared_client`), and `goldsrc_client_math.c` replaces the code that moves the
+skeletons of models. The class it belongs to keeps the model's header in another place
+in Day of Defeat, so the place is read from the game's code. `goldsrc_x87_exact.c` does
+the same with the code for movement, weapons and the server: it looks for the names in
+its Counter-Strike lists, then for those of monsters and of Opposing Force's ropes
+(`shared_server`). `make test-x87-any` compares every copy in every game with its
+original.
 
 - **Half-Life's classes** (`patches/halflife_classes.c`): the shipped `hl.dylib`
   and `client.dylib` mix code compiled with two class layouts that differ in one
@@ -247,7 +263,7 @@ neighbors overlap by one pixel.
 - Its font code gives one ATSUI layout each character in turn (`src/ats.m`).
 - Source turns angles into matrices with `fsincos`, which Rosetta emulates.
   `src/sincos.c` finds those places in any game's libraries, except in
-  Counter-Strike 1.6 and Half-Life, and jumps to SSE2 code that stores the same floats to the
+  GoldSrc games, and jumps to SSE2 code that stores the same floats to the
   last bit.
 - Source restarts its sound queue when a frame takes longer than the 93 ms the
   queue holds. The restart takes longer than that, so `src/audio.c` does not let
@@ -325,7 +341,7 @@ neighbors overlap by one pixel.
   character in one list meanwhile (`CInput::AddIKGroundContactInfo`), which has no lock
   of its own, so the patch puts one around it.
 - A 32-bit function returns a float in an x87 register, and Rosetta emulates those. In
-  every game but Counter-Strike 1.6 and Half-Life, `src/textfix.c` turns a call of the
+  every game but the GoldSrc ones, `src/textfix.c` turns a call of the
   math library whose result is stored at once into a jump to the same sum in SSE2.
 - Counter-Strike: Source sets the cursor in every frame. `src/objc.m` leaves it at that
   while the cursor and its rectangle stay the same; making the rectangle anew costs
@@ -343,8 +359,8 @@ neighbors overlap by one pixel.
   `bin/osx32/mssmp3.asi`, by itself. `patches/miles_mp3.c` runs its transforms as
   SSE2.
 - Sines, angles, powers and logarithms come from `guest/fastlibc.c`. They are rounded more
-  exactly than the host's, so the last bit of a float can differ. Counter-Strike
-  1.6 and Half-Life get the host's.
+  exactly than the host's, so the last bit of a float can differ. The GoldSrc
+  games get the host's.
 
 ## Portal
 
@@ -379,11 +395,21 @@ neighbors overlap by one pixel.
   renderer for it. They say that OS X 10.6.7 is needed, or crash. Run tests under
   `caffeinate -d -u`.
 
+Known faults of the games themselves:
+
+- Team Fortress Classic ends when a demo is played before a map was: its client uses
+  something only set up by playing. Load a map first.
+- The message a server shows when you join is a web page in Counter-Strike, Condition
+  Zero and Day of Defeat. Mac32 does not run the game's built-in browser, so it is empty.
+- While a game connects, it writes the start of a demo to `demoheader.tmp` in its
+  folder. When a second copy of the game connects before `record`, the demo is broken.
+
 ## Finding problems
 
 | Setting | Effect |
 |---|---|
 | `MAC32_ENGINE=<path>` | `bin/mac32` starts this engine instead of the installed one |
+| `MAC32_QUIET=1` | For test runs in the background: silent, behind all windows, never takes the keyboard or the pointer. Alerts are logged and closed |
 | `MAC32_FRAMESTATS=1` | Prints frame times every five seconds, in every OpenGL game |
 | `MAC32_FRAMECSV=<file>` | With `MAC32_FRAMESTATS=1`: the time of every frame |
 | `MAC32_GL_BATCH_STATS=1` | What was recorded, joined and sent, every two seconds |

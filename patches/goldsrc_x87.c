@@ -334,6 +334,103 @@ static const struct function particles[] = {
 	{ "__ZN8CMiniMem10ProcessAllEv", 0x2b60, 0x250, 0 },
 };
 
+// The other games on this engine have the skeleton code and parts of the HUD of the two
+// above, each compiled into a client.dylib of its own. The names are the same in all, so
+// the places come from the library's symbols. A game does not have all of them.
+static const struct { const char *name; int flags; } shared_client[] = {
+	{ "__ZN11cl_entity_sC2ERKS_", 0 },
+	{ "__Z11VectorScalePKffPf", PRIVATE },
+	{ "__Z8VectorMAPKffS0_Pf", PRIVATE },
+	{ "__Z6LengthPKf", PRIVATE },
+	{ "__Z15VectorNormalizePf", PRIVATE },
+	{ "__Z15VectorTransformPKfPA4_fPf", PRIVATE },
+	{ "_AngleVectors", PRIVATE },
+	{ "__ZN20CStudioModelRenderer17StudioCalcBoneAdjEfPfPKhS2_h", 0 },
+	{ "__ZN20CStudioModelRenderer25StudioEstimateInterpolantEv", 0 },
+	{ "__ZN20CStudioModelRenderer19StudioEstimateFrameEP16mstudioseqdesc_t", 0 },
+	{ "__ZN20CStudioModelRenderer19StudioCalcRotationsEPA3_fPA4_fP16mstudioseqdesc_tP13mstudioanim_tf", 0 },
+	{ "__ZN20CStudioModelRenderer20StudioSetUpTransformEi", 0 },
+	{ "__ZN20CStudioModelRenderer17StudioFxTransformEP11cl_entity_sPA4_f", 0 },
+	{ "__ZN20CStudioModelRenderer16StudioSetupBonesEv", 0 },
+	{ "__ZN20CStudioModelRenderer16StudioMergeBonesEP7model_s", 0 },
+	{ "__ZN20CStudioModelRenderer17StudioPlayerBlendEP16mstudioseqdesc_tPiPf", 0 },
+	{ "__ZN20CStudioModelRenderer18StudioEstimateGaitEP14entity_state_s", 0 },
+	{ "__ZN20CStudioModelRenderer17StudioProcessGaitEP14entity_state_s", 0 },
+	{ "__ZN20CStudioModelRenderer15StudioDrawModelEi", 0 },
+	{ "__ZN20CStudioModelRenderer16StudioDrawPlayerEiP14entity_state_s", 0 },
+	{ "__ZN20CStudioModelRenderer26StudioRenderFinal_HardwareEv", 0 },
+	{ "_HUD_TempEntUpdate", 0 },
+	{ "__ZN11CHudMessage9FadeBlendEffff", 0 },
+	{ "__ZN11CHudMessage9XPositionEfii", 0 },
+	{ "__ZN11CHudMessage9YPositionEfi", 0 },
+	{ "__ZN11CHudMessage19MessageScanNextCharEv", 0 },
+	{ "__ZN11CHudMessage16MessageScanStartEv", 0 },
+	{ "__ZN11CHudMessage15MessageDrawScanEP20client_textmessage_sf", 0 },
+	{ "__ZN11CHudMessage4DrawEf", 0 },
+	{ "__Z11ScaleColorsRiS_S_i", 0 },
+	{ "__Z7DrawBariiiif", 0 },
+	{ "__Z11DrawAmmoBarP6WEAPONiiii", 0 },
+	{ "__ZN15HistoryResource15DrawAmmoHistoryEf", 0 },
+	{ "__ZN8CHudAmmo4DrawEf", 0 },
+	{ "__ZN17CHudAmmoSecondary4DrawEf", 0 },
+	{ "__ZN11CHudBattery4DrawEf", 0 },
+	{ "__ZN15CHudDeathNotice4DrawEf", 0 },
+	{ "__ZN14CHudFlashlight4DrawEf", 0 },
+	{ "__ZN10CHudGeiger4DrawEf", 0 },
+	{ "__ZN10CHudHealth11UpdateTilesEfl", 0 },
+	{ "__ZN10CHudHealth8DrawPainEf", 0 },
+	{ "__ZN10CHudHealth10DrawDamageEf", 0 },
+	{ "__ZN10CHudHealth4DrawEf", 0 },
+	{ "__ZN8CHudMenu4DrawEf", 0 },
+	{ "__ZN13CHudStatusBar4DrawEf", 0 },
+	{ "__ZN4CHud6RedrawEfi", 0 },
+	{ "_HUD_ProcessPlayerState", EXACT },
+	{ "__ZN17CPartSmokeGrenade5ThinkEf", 0 },
+	{ "__ZN24CGameStudioModelRenderer18StudioEstimateGaitEP14entity_state_s", 0 },
+	{ "__ZN24CGameStudioModelRenderer17CalculateYawBlendEP14entity_state_s", 0 },
+	{ "__ZN24CGameStudioModelRenderer17StudioProcessGaitEP14entity_state_s", 0 },
+	{ "__ZN24CGameStudioModelRenderer16StudioSetupBonesEv", 0 },
+	{ "__ZN10CHudHealth9DrawRadarEf", 0 },
+	{ "__ZN14CHudVGUI2Print15DrawVGUI2StringEPwiifff", 0 },
+	{ "__ZN12CEnvironment10UpdateWindEv", 0 },
+	{ "__ZN13CBaseParticle7AnimateEf", 0 },
+	{ "__ZN13CBaseParticle13AnimateAndDieEf", 0 },
+	{ "__ZN13CBaseParticle6ExpandEf", 0 },
+	{ "__ZN13CBaseParticle8ContractEf", 0 },
+	{ "__ZN13CBaseParticle4FadeEf", 0 },
+	{ "__ZN13CBaseParticle4SpinEf", 0 },
+	{ "__ZN13CBaseParticle17CalculateVelocityEf", 0 },
+	{ "__ZN13CBaseParticle14CheckCollisionEf", 0 },
+	{ "__ZN11CHudMessage15MessageDrawScanEPNS_16client_message_tEfj", 0 },
+	{ "__ZN8CHudAmmo13DrawCrosshairEfi", 0 },
+	{ "__ZN18CHudAccountBalance4DrawEf", 0 },
+	{ "__ZN24CGameStudioModelRenderer17StudioPlayerBlendEP16mstudioseqdesc_tPiPf", 0 },
+	{ "__ZN24CGameStudioModelRenderer19CalculatePitchBlendEP14entity_state_s", 0 },
+	{ "__ZN24CGameStudioModelRenderer17_StudioDrawPlayerEiP14entity_state_s", 0 },
+	{ "__ZN14CHudRoundTimer4DrawEf", 0 },
+	{ "__ZN15CHudProgressBar4DrawEf", 0 },
+	{ "__ZN10CHudHealth12DrawRadarDotEiifiiiiii", 0 },
+	{ "__ZN11SayTextLine4DrawEiifff", 0 },
+	{ "__ZN12CEnvironment11UpdateGrassEv", 0 },
+	{ "__ZN12CEnvironment6UpdateEv", 0 },
+	{ "_HUD_DrawTransparentTriangles", 0 },
+	{ "__ZN9CRainDrop5ThinkEf", 0 },
+	{ "__ZN12CDoDParticle5ThinkEf", 0 },
+	{ "__ZN12CDoDParticle5ForceEv", 0 },
+	{ "__ZN12CDoDSnowFlake5ThinkEf", 0 },
+	{ "__Z10UpdateRainv", 0 },
+	{ "__Z10UpdateSnowv", 0 },
+	{ "__ZN15CWeatherManager18CreateRainParticleEPf", 0 },
+	{ "__ZN15CWeatherManager18CreateSnowParticleEPf", 0 },
+	{ "__ZN9CRainDrop5TouchE6VectorS0_i", 0 },
+	{ "__ZN11CGrassPiece5ThinkEf", 0 },
+	{ "__ZN9CPartWind5ThinkEf", 0 },
+	{ "__ZN10CSnowFlake5ThinkEf", 0 },
+	{ "__ZN13CBaseParticle5ThinkEf", 0 },
+	{ "__ZN12CEnvironment10UpdateRainEv", 0 },
+	{ "__ZN12CEnvironment10UpdateSnowEv", 0 },
+};
+
 static int translate(struct image *img, const struct function *f, g32 fn, struct x87sse_result *r)
 {
 	if (!(f->flags & FROM_FILE)) return x87sse_translate_extended(fn, f->size, r);
@@ -386,6 +483,22 @@ static int apply(struct image *img, const struct function *list, size_t count)
 static int apply_engine(struct image *img) { return apply(img, engine, sizeof engine / sizeof engine[0]); }
 static int apply_cs16(struct image *img) { return apply(img, cs16_engine, sizeof cs16_engine / sizeof cs16_engine[0]); }
 static int apply_halflife_client(struct image *img) { return apply(img, halflife_client, sizeof halflife_client / sizeof halflife_client[0]); }
+enum { SHARED_CLIENT = sizeof shared_client / sizeof *shared_client };
+static size_t shared_functions(struct image *img, struct function *list)
+{
+	size_t n = 0;
+	for (size_t i = 0; i < SHARED_CLIENT; i++) {
+		const g32 fn = macho_local_sym(img, shared_client[i].name);
+		const uint32_t size = fn ? macho_local_size(img, fn) : 0;
+		if (size) list[n++] = (struct function){ .name = shared_client[i].name, .size = size, .flags = shared_client[i].flags };
+	}
+	return n;
+}
+static int apply_shared(struct image *img)
+{
+	struct function list[SHARED_CLIENT];
+	return apply(img, list, shared_functions(img, list));
+}
 static int apply_client(struct image *img) { return apply(img, client, sizeof client / sizeof client[0]); }
 
 enum { SETUP_COPIES = 0x1605, ANGLE_VECTORS = 0x60, EVENT_API = 0x150, PLAYER_TRACE = 0x3c, EVENT_API_SIZE = 0x58 };
@@ -424,14 +537,14 @@ static int apply_particles(struct image *img)
 
 const struct guest_patch patch_goldsrc_x87_engine = {
 	.library = "hw.dylib",
-	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = CS16 | HALF_LIFE,
+	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = ALL_GOLDSRC,
 	.game = "GoldSrc",
 	.what = "x87 drawing code as SSE2",
 	.apply = apply_engine,
 };
 const struct guest_patch patch_goldsrc_x87_cs16 = {
 	.library = "hw.dylib",
-	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = CS16,
+	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = CS16 | CONDITION_ZERO,
 	.game = "GoldSrc",
 	.what = "x87 visibility code as SSE2",
 	.apply = apply_cs16,
@@ -452,8 +565,19 @@ const struct guest_patch patch_halflife_x87_client = {
 };
 const struct guest_patch patch_goldsrc_x87_particles = {
 	.library = "particleman.dylib",
-	.sha256 = "231f301e0f9b5c6458a82c171490ce2d1a4b65f4a0f3e55c0a7b332d634113bc", .tested_games = CS16 | HALF_LIFE,
+	.sha256 = "231f301e0f9b5c6458a82c171490ce2d1a4b65f4a0f3e55c0a7b332d634113bc", .tested_games = ALL_GOLDSRC,
 	.game = "Half-Life",
 	.what = "x87 smoke and particle code as SSE2",
 	.apply = apply_particles,
 };
+#define SHARED(id, title, hash) \
+	const struct guest_patch patch_##id##_x87_client = { .library = "client.dylib", .sha256 = hash, .game = title, \
+		.what = "x87 drawing code as SSE2", .apply = apply_shared }
+SHARED(tfc, "Team Fortress Classic", "5b019b181d46f4caf7e541b876b59f4e382a4435ca50f353b58ed536bc2c2588");
+SHARED(dod, "Day of Defeat", "93eb6e3a19855659c177468e94f67bf4fd956ba1360c9debb01a18b19f310d8d");
+SHARED(dmc, "Deathmatch Classic", "262a6e662a64c7d2f9e86de849cf21ae0900388fee74840c3d2aa9161a06d58f");
+SHARED(blue_shift, "Blue Shift", "64c5947b6efb86994c3f18b83736b2d441194f160d8742391b87a8e729431fb4");
+SHARED(opposing_force, "Opposing Force", "9f6d343742906dce5cb8b143fcd7b3fc95e9f877664789a0f18cd2db7aa5edf7");
+SHARED(ricochet, "Ricochet", "912e1e1f3b05ac2161d94e14a932d06ab37021cf3d01672b61bf9b6165e506d8");
+SHARED(deleted_scenes, "Condition Zero Deleted Scenes", "d43e70bcedabb610f82b084d1ada8614426597c74be8339f0c9123161d20890f");
+#undef SHARED

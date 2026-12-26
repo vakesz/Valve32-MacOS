@@ -164,6 +164,8 @@ const uint8_t *macho_file_bytes(struct image *img, size_t *length)
 	return img->file;
 }
 
+g32 macho_base(struct image *img) { return img->base; }
+uint32_t macho_local_size(struct image *img, g32 function) { (void)img; (void)function; return 0; }	// goldsrc_x87.c's list of shared names is not run here
 g32 macho_local_sym(struct image *img, const char *name)
 {
 	for (uint32_t i = 0; i < img->nsyms; i++) {
@@ -910,6 +912,42 @@ static void t_PM_RecursiveHullCheck(void)
 	ARGS(HULL, 0, 0, bits(1), A, A + 12, OUT);
 	ints(OUT, 4), floats(OUT + 16, 8), ints(OUT + 48, 5);
 }
+// A tree of three areas with a few waters and ladders in each, and what they say of a point
+static void t_SV_LinkContents(void)
+{
+	enum { AREAS = ENT, THINGS = ENT + 0x100, THING = 0x400, BRUSH = ENT + 0x8000, MIN = 0x13c, MAX = 0x148 };
+	static g32 models, op, mask;
+	if (!models) models = sym(&hw, "_sv") + 0x30948, op = sym(&hw, "_g_groupop"), mask = sym(&hw, "_g_groupmask");
+	memset(G2H(AREAS), 0, 0x9000);
+	coords(A, 3, WORLD / 4);
+	*U(op) = below(3), *U(mask) = below(4);
+	U(models)[0] = 0, U(models)[1] = BRUSH, U(models)[2] = BRUSH + 0x180;
+	*U(BRUSH + 0x180 + 0x44) = 1;				// a sprite
+	hull(HULL);
+	--U(HULL)[3];						// the number of the last, as the server wants it
+	for (g32 h = 0; h < 4; h++) memcpy(G2H(BRUSH + 0xd0 + 0x28 * h), G2H(HULL), 16), coords(BRUSH + 0xe0 + 0x28 * h, 3, 8);
+	for (g32 a = 0, thing = 0; a < 3; a++) {
+		g32 area = AREAS + 0x20 * a, head = area + 0x18;
+		*I(area) = a ? -1 : (int32_t)below(3);
+		F(area)[1] = below(4) ? coord_in(64) : F(A)[a ? 0 : *I(area)];
+		U(area)[2] = AREAS + 0x20, U(area)[3] = AREAS + 0x40;
+		*U(head) = *U(head + 4) = head;
+		for (uint32_t n = below(4); n--; thing++) {
+			g32 l = THINGS + THING * thing + 8;
+			*U(l + 4) = *U(head + 4), *U(l) = head, *U(head + 4) = l;
+			*U(l + 0x184) = !below(12);			// solid
+			*U(l + 0x2b8) = below(2) ? below(4) : 0;	// group
+			*U(l + 0x12c) = below(10) ? 1 : 2 * below(2);	// model
+			*I(l + 0x188) = (int32_t)below(100) - 50;	// what it holds
+			if (below(3)) coords(l + 0x80, 3, 16);
+			for (uint32_t k = 0; k < 3; k++) {
+				F(l + MIN)[k] = below(12) ? F(A)[k] - uniform(0, 64) : below(2) ? F(A)[k] : F(A)[k] + 1;
+				F(l + MAX)[k] = below(12) ? F(A)[k] + uniform(0, 64) : below(2) ? F(A)[k] : F(A)[k] - 1;
+			}
+		}
+	}
+	ARGS(AREAS, A);
+}
 // Through all of it, as a puff calls it: walls, doors and rotating things
 static void t_EV_PlayerTrace(void)
 {
@@ -1247,7 +1285,7 @@ static const struct test {
 	void (*setup)(void);
 	int returns;
 	struct image *img;
-	int exact;		// not one bit may differ at 64-bit precision either
+	int exact;		// 1: not one bit may differ at 64-bit precision either; 2: nor at that alone, as goldsrc_x87_exact.c copies it
 } tests[] = {
 #define T(f, r) { "_" #f, t_##f, r, &hw, 0 }
 	T(VectorMA, NOTHING), T(VectorScale, NOTHING), T(VectorNormalize, FLOAT), T(Length, FLOAT),
@@ -1270,6 +1308,7 @@ static const struct test {
 	EXACTLY(VectorCompare, INT, &hw), EXACTLY(CL_AddStateToEntlist, NOTHING, &hw), EXACTLY(CL_SetSolidPlayers, NOTHING, &hw),
 	EXACTLY(CL_FindInterpolationUpdates, INT, &hw), EXACTLY(CL_IsDevOverviewMode, INT, &hw), EXACTLY(hudGetClientTime, FLOAT, &hw),
 	EXACTLY(HUD_ProcessPlayerState, NOTHING, &cl), EXACTLY(studioapi_GetViewInfo, NOTHING, &hw),
+	{ "_SV_LinkContents", t_SV_LinkContents, INT, &hw, 2 },
 #define STUDIO(name, t, r) { name, t, r, &cl, 0 }
 	STUDIO("__ZN20CStudioModelRenderer17StudioCalcBoneAdjEfPfPKhS2_h", t_StudioCalcBoneAdj, NOTHING),
 	STUDIO("__ZN20CStudioModelRenderer25StudioEstimateInterpolantEv", t_StudioEstimateInterpolant, FLOAT),
@@ -1482,6 +1521,11 @@ int main(int argc, char **argv)
 	patch_goldsrc_x87_client.apply(&cl);
 	patch_goldsrc_x87_particles.apply(&pm);
 
+	struct x87sse_result r;
+	g32 contents = sym(&hw, "_SV_LinkContents"), nowhere[1];
+	assert(x87sse_translate_exact(contents, 0x390, NULL, 0, nowhere, &r));
+	copies[ncopies++] = (struct copy){ contents, r.entry, 0 };
+
 	stub_gl();
 	g_cl = sym(&hw, "_cl"), g_time = g_cl + 0x2af94;
 	g_currententity = sym(&hw, "_currententity");
@@ -1498,7 +1542,7 @@ int main(int argc, char **argv)
 		for (unsigned k = 0; k < ncopies; k++) if (copies[k].fn == fn) copy = copies[k].entry;
 		if (!copy) { printf("%-28s NOT TRANSLATED\n", label(t->name)); failed = 1; continue; }
 		if (getenv("VERBOSE")) fprintf(stderr, "%s\n", t->name);
-		struct stats strict = compare(t, fn, copy, inputs / 10, 0x27f), s = compare(t, fn, copy, inputs, 0x37f);
+		struct stats strict = t->exact == 2 ? (struct stats){ 0 } : compare(t, fn, copy, inputs / 10, 0x27f), s = compare(t, fn, copy, inputs, 0x37f);
 		double x87 = cost(t, fn), sse = cost(t, copy);
 		failed |= strict.runs_differ != 0;
 		if (t->exact && (s.runs_differ || s.returns_differ)) printf("%-28s must be exact, and is not\n", ""), failed = 1;

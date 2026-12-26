@@ -97,7 +97,7 @@ static uint32_t hulls(uint64_t seed, g32 line, g32 point, uint32_t *contents)
 		U(RNODES + 8 * i)[0] = below(HULL_NODES);
 		for (int k = 0; k < 2; k++) {
 			uint32_t next = i + 1 + below(3);
-			H(RNODES + 8 * i + 4)[k] = (int16_t)(next < HULL_NODES && below(8) ? (int)next : -1 - (int)(below(3) ? below(2) : below(6)));
+			H(RNODES + 8 * i + 4)[k] = (int16_t)(next < HULL_NODES && below(8) ? (int)next : -1 - (int)(!below(12) ? 14 : below(3) ? below(2) : below(6)));	// 14: see-through
 		}
 	}
 	U(RHULL)[0] = RNODES, U(RHULL)[1] = RPLANES, U(RHULL)[2] = 0, U(RHULL)[3] = below(50) ? HULL_NODES - 1 : 0;
@@ -274,6 +274,7 @@ static uint32_t pm_message(void) { return 0; }
 int main(int argc, char **argv)
 {
 	if (argc < 2) return 2;
+	setvbuf(stdout, NULL, _IOLBF, 0);
 	unsigned n = argc > 2 ? (unsigned)strtoul(argv[2], NULL, 0) : 1000000, bad[3] = { 0 };
 	start_guest();
 	memcpy(G2H(IMPORTS), i_sin, (size_t)(i_end - i_sin));
@@ -344,26 +345,32 @@ int main(int argc, char **argv)
 	unsigned axes_left, axes_bad = axes_differ(n, vectors, &axes_left);
 	for (int k = 0; k < 2; k++) memcpy(G2H(IMPORTS + (g32)(trig[k] - i_sin)), keep_imports[k], 5);
 	printf("differ: VectorMA %u, AngleVectors %u of %u (%u left to the original)\n", sums_bad, axes_bad, n, axes_left);
-	memcpy(line_jump, B(line), 5), memcpy(point_jump, B(point), 5);
-	for (int pass = 0; pass < 2; pass++) {
-		// the original code is what the patch left behind its jump
-		if (!pass) memcpy(B(line), (uint8_t[]){ 0x55, 0x89, 0xe5, 0x53, 0x57 }, 5), memcpy(B(point), (uint8_t[]){ 0x55, 0x89, 0xe5, 0x53, 0x57 }, 5);
-		else memcpy(B(line), line_jump, 5), memcpy(B(point), point_jump, 5);
-		uint64_t from = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
-		for (unsigned i = 0; i < n; i++) {
-			uint32_t c, h = hulls((i + 1) * 0x9e3779b97f4a7c15u, line, point, &c);
-			if (!pass) lines[i] = h, points[i] = c, kinds[-c & 7]++;
-			else bad[1] += h != lines[i], bad[2] += c != points[i];
+	unsigned server_bad = 0;
+	for (int server = 0; server < 2; server++) {
+		if (server) branch(sym(&hw, "_Sys_Error"), 0xe9, no_stub);	// the server's report a hull that is broken, as 1 in 50 here is
+		if (server) server_bad = bad[1] + bad[2], line = sym(&hw, "_SV_RecursiveHullCheck"), point = sym(&hw, "_SV_HullPointContents");
+		memcpy(line_jump, B(line), 5), memcpy(point_jump, B(point), 5);
+		for (int pass = 0; pass < 2; pass++) {
+			// the original code is what the patch left behind its jump
+			if (!pass) memcpy(B(line), (uint8_t[]){ 0x55, 0x89, 0xe5, 0x53, 0x57 }, 5), memcpy(B(point), (uint8_t[]){ 0x55, 0x89, 0xe5, 0x53, 0x57 }, 5);
+			else memcpy(B(line), line_jump, 5), memcpy(B(point), point_jump, 5);
+			uint64_t from = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+			for (unsigned i = 0; i < n; i++) {
+				uint32_t c, h = hulls((i + 1) * 0x9e3779b97f4a7c15u, line, point, &c);
+				if (!pass) lines[i] = h, points[i] = c, kinds[-c & 7]++;
+				else bad[1] += h != lines[i], bad[2] += c != points[i];
+			}
+			printf("%s: %.0f ns for a hull, a point and a line of the %s\n", pass ? "patched" : "original", (double)(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - from) / n, server ? "server" : "player");
 		}
-		printf("%s: %.0f ns for a hull, a point and a line\n", pass ? "patched" : "original", (double)(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - from) / n);
+		unsigned lines_left = 0;
+		for (unsigned i = 0; i < n / 10; i++) {
+			uint32_t c;
+			hulls((i + 1) * 0x9e3779b97f4a7c15u, no_stub, no_stub, &c);
+			lines_left += (uint32_t)run(fastlibc_code_for(server ? "_server_trace" : "_hull_trace", NULL), 7, (uint32_t[]){ RHULL, 0, bits(0), bits(1), RLINE, RLINE + 12, HULL_TRACE }, NULL) == 2;
+		}
+		printf("%u of %u hull lines left to the original\n", lines_left, n / 10);
 	}
-	unsigned lines_left = 0;
-	for (unsigned i = 0; i < n / 10; i++) {
-		uint32_t c;
-		hulls((i + 1) * 0x9e3779b97f4a7c15u, no_stub, no_stub, &c);
-		lines_left += (uint32_t)run(fastlibc_code_for("_hull_trace", NULL), 7, (uint32_t[]){ RHULL, 0, bits(0), bits(1), RLINE, RLINE + 12, HULL_TRACE }, NULL) == 2;
-	}
-	printf("%u of %u hull lines left to the original\n", lines_left, n / 10);
+	printf("differ: %u with the player's, %u with the server's\n", server_bad, bad[1] + bad[2] - server_bad);
 	printf("differ: angles %u, hull lines %u, hull points %u of %u (%u open, %u solid)\n", bad[0], bad[1], bad[2], n, kinds[1], kinds[2]);
 	// The client's helpers: originals first, then with goldsrc_move_math.c installed
 	load(&cl, argv[1], "cstrike/cl_dlls/client.dylib");

@@ -132,6 +132,7 @@ cmd_run() {
 		hl_osx:valve) appid=70 ;; hl_osx:cstrike) appid=10 ;; hl_osx:tfc) appid=20 ;;
 		hl_osx:dod) appid=30 ;; hl_osx:dmc) appid=40 ;; hl_osx:gearbox) appid=50 ;;
 		hl_osx:ricochet) appid=60 ;; hl_osx:bshift) appid=130 ;; hl_osx:czero) appid=80 ;;
+		hl_osx:czeror) appid=100 ;;
 		esac
 		appid=${STEAM_APPID:-$appid}		# STEAM_APPID=<id> by hand
 		[ -n "$appid" ] && export SteamAppId=$appid SteamGameId=$appid

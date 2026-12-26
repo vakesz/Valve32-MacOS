@@ -277,6 +277,11 @@ static void build(struct tr *t, struct ex *x, int i)
 			b4(t, m->slot);
 			break;
 		}
+		if (x->node[n->b].height > x->node[n->a].height) {		// the taller one first: it takes a register less
+			build(t, x, n->b); build(t, x, n->a);
+			B(0xde, pop_op[n->op] ^ (n->op >= SUB) << 3);		// st1 = st0 op st1
+			break;
+		}
 		build(t, x, n->a);
 		if (n->a == n->b) { B(0xd8, 0xc0 | n->op << 3); break; }	// st0 = st0 op st0
 		build(t, x, n->b); B(0xde, pop_op[n->op]);
@@ -434,7 +439,7 @@ static int operate(struct tr *t, struct ex *x, int op, int a, int b, int direct)
 {
 	if (op == SUBR || op == DIVR) { int c = a; a = b; b = c; op ^= 1; direct *= 2; }
 	const struct node *na = &x->node[a], *nb = &x->node[b];
-	int lo, hi, height = na->height > nb->height ? na->height : nb->height + 1;
+	int lo, hi, height = na->height > nb->height ? na->height : nb->height > na->height ? nb->height : nb->height + 1;
 	if (direct) height = direct == 1 ? na->height : nb->height;
 	if (op == MUL) lo = na->lo + nb->lo, hi = na->hi + nb->hi;
 	else if (op == DIV) lo = na->lo - nb->hi - 1, hi = na->hi - nb->lo + 1;

@@ -10,7 +10,8 @@
 
 #if defined(__x86_64__)
 extern const uint8_t exact_start[], exact_angles[], exact_angles_rest[], exact_line[], exact_line_call[], exact_line_rest[],
-                     exact_point[], exact_point_call[], exact_point_rest[], exact_ma[], exact_ma_call[],
+                     exact_point[], exact_point_call[], exact_point_rest[], exact_server_line[], exact_server_line_call[], exact_server_line_rest[],
+                     exact_server_point[], exact_server_point_call[], exact_server_point_rest[], exact_ma[], exact_ma_call[],
                      exact_things[], exact_things_globals[], exact_things_call[], exact_things_done[], exact_things_first[], exact_things_next[],
                      exact_axes[], exact_axes_call[], exact_axes_constant[], exact_axes_rest[],
                      exact_between[], exact_between_call[], exact_between_pic[], exact_between_rest[], exact_end[];
@@ -89,6 +90,51 @@ __asm__(
 	"pushl %esi\n"
 	".byte 0xe9\n"
 	"_exact_point_rest: .long 0\n"
+
+	// int SV_RecursiveHullCheck(hull, num, p1f, p2f, p1, p2, trace)
+	".p2align 4\n"
+	"_exact_server_line:\n"
+	"pushl 28(%esp)\n"
+	"pushl 28(%esp)\n"
+	"pushl 28(%esp)\n"
+	"pushl 28(%esp)\n"
+	"pushl 28(%esp)\n"
+	"pushl 28(%esp)\n"
+	"pushl 28(%esp)\n"
+	".byte 0xe8\n"
+	"_exact_server_line_call: .long 0\n"
+	"addl $28, %esp\n"
+	"cmpl $2, %eax\n"
+	"je 4f\n"
+	"ret\n"
+	"4: pushl %ebp\n"			// the original's first five instructions
+	"movl %esp, %ebp\n"
+	"pushl %ebx\n"
+	"pushl %edi\n"
+	"pushl %esi\n"
+	".byte 0xe9\n"
+	"_exact_server_line_rest: .long 0\n"
+
+	// int SV_HullPointContents(hull, num, p)
+	".p2align 4\n"
+	"_exact_server_point:\n"
+	"pushl 12(%esp)\n"
+	"pushl 12(%esp)\n"
+	"pushl 12(%esp)\n"
+	".byte 0xe8\n"
+	"_exact_server_point_call: .long 0\n"
+	"addl $12, %esp\n"
+	"testl %eax, %eax\n"
+	"jns 7f\n"
+	"ret\n"
+	"7: movl %eax, 8(%esp)\n"
+	"pushl %ebp\n"				// the original's first five instructions
+	"movl %esp, %ebp\n"
+	"pushl %ebx\n"
+	"pushl %edi\n"
+	"pushl %esi\n"
+	".byte 0xe9\n"
+	"_exact_server_point_rest: .long 0\n"
 
 	// The loop over physents in _PM_PlayerTrace; %ebx is the number of the next one
 	".p2align 4\n"
@@ -208,6 +254,12 @@ static int install(struct image *img)
 	enum { KEPT = 6 };
 	if (!line || !point || !hull_line || !hull_point || memcmp(G2H(line), line_begin, sizeof line_begin)
 	    || memcmp(G2H(point), point_begin, sizeof point_begin)) return 0;
+	// the server's own two, for its monsters and players
+	g32 server_line = macho_local_sym(img, "_SV_RecursiveHullCheck"), server_point = macho_local_sym(img, "_SV_HullPointContents");
+	g32 server_trace = fastlibc_code_for("_server_trace", NULL), server_point_fast = fastlibc_code_for("_server_point", NULL);
+	static const uint8_t server_line_begin[] = { 0x55, 0x89, 0xe5, 0x53, 0x57, 0x56, 0x81, 0xec, 0x8c };
+	if (!server_line || !server_point || !server_trace || !server_point_fast || memcmp(G2H(server_line), server_line_begin, sizeof server_line_begin)
+	    || memcmp(G2H(server_point), point_begin, sizeof point_begin)) return 0;
 	g32 ma = macho_local_sym(img, "_VectorMA"), vectors = macho_local_sym(img, "_AngleVectors"), vector_ma = fastlibc_code_for("_vector_ma", NULL);
 	static const uint8_t ma_begin[] = { 0x8b, 0x44, 0x24, 0x10, 0x8b, 0x4c, 0x24, 0x04, 0x8b, 0x54, 0x24, 0x0c, 0xd9, 0x44, 0x24, 0x08 };
 	enum { AXES = 0x4a, AXES_REST = AXES + 9, AXES_PIC = 0xd };
@@ -241,6 +293,10 @@ static int install(struct image *img)
 	branch(code + (uint32_t)(exact_line_rest - exact_start) - 1, 0xe9, line + KEPT);
 	branch(code + (uint32_t)(exact_point_call - exact_start) - 1, 0xe8, hull_point);
 	branch(code + (uint32_t)(exact_point_rest - exact_start) - 1, 0xe9, point + KEPT);
+	branch(code + (uint32_t)(exact_server_line_call - exact_start) - 1, 0xe8, server_trace);
+	branch(code + (uint32_t)(exact_server_line_rest - exact_start) - 1, 0xe9, server_line + KEPT);
+	branch(code + (uint32_t)(exact_server_point_call - exact_start) - 1, 0xe8, server_point_fast);
+	branch(code + (uint32_t)(exact_server_point_rest - exact_start) - 1, 0xe9, server_point + KEPT);
 	branch(code + (uint32_t)(exact_ma_call - exact_start) - 1, 0xe8, vector_ma);
 	branch(code + (uint32_t)(exact_axes_call - exact_start) - 1, 0xe8, hfn_stub(&native_axes));
 	branch(code + (uint32_t)(exact_axes_rest - exact_start) - 1, 0xe9, vectors + AXES_REST);
@@ -260,6 +316,8 @@ static int install(struct image *img)
 	branch(trace + THINGS, 0xe9, code + (uint32_t)(exact_things - exact_start));
 	branch(line, 0xe9, code + (uint32_t)(exact_line - exact_start));
 	branch(point, 0xe9, code + (uint32_t)(exact_point - exact_start));
+	branch(server_line, 0xe9, code + (uint32_t)(exact_server_line - exact_start));
+	branch(server_point, 0xe9, code + (uint32_t)(exact_server_point - exact_start));
 	branch(angles, 0xe9, code + (uint32_t)(exact_angles - exact_start));
 	return 1;
 }

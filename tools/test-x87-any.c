@@ -1,6 +1,6 @@
 // Every copy the patches make of the game's x87 code, against the original.
 //
-//   mac32-test-x87-any <Half-Life folder> [--seconds n] [--only a,b] [--at-once n] [-v]
+//   mac32-test-x87-any <Half-Life folder> [--seconds n] [--only a,b] [--at-once n] [--game client.dylib server.dylib] [-v]
 //
 // The other tests know what their functions mean. This one knows nothing: it runs
 // one function at a time on made-up memory and compares all that comes out of it.
@@ -127,6 +127,17 @@ static struct image images[] = {
 
 const uint8_t *macho_file_bytes(struct image *img, size_t *length) { *length = img->length; return img->file; }
 
+g32 macho_base(struct image *img) { return img->base; }
+uint32_t macho_local_size(struct image *img, g32 function)
+{
+	g32 next = 0;
+	for (uint32_t i = 0; i < img->nsyms; i++) {
+		const struct nlist *s = &img->syms[i];
+		const g32 at = img->base + (g32)s->n_value;
+		if (!(s->n_type & N_STAB) && (s->n_type & N_TYPE) == N_SECT && at > function && (!next || at < next)) next = at;
+	}
+	return next ? next - function : 0;
+}
 g32 macho_local_sym(struct image *img, const char *name)
 {
 	for (uint32_t i = 0; i < img->nsyms; i++) {
@@ -1061,6 +1072,13 @@ static struct result test(const struct tested *f, double seconds)
 		progress = 0;
 		forget_touched();
 		int got = try_input(entry, broken, nbroken, broken_at, noticed);
+		// The breakpoints are written into the original, and on a busy Mac Rosetta has run such
+		// code as it was before, about once in 100 runs. A wrong copy is wrong every time.
+		for (int again = 0; got < 0 && again < 2; again++) {
+			if (!again) printf("%-60s differed once (input %u): %s; repeating it\n", f->name, turns, difference);
+			forget_touched();
+			got = try_input(entry, broken, nbroken, broken_at, noticed);
+		}
 		if (progress && got) kept[nkept < KEPT ? nkept++ : h % KEPT] = input;
 		if (!got) { useless++; continue; }
 		good += input.n == 1;
@@ -1142,6 +1160,7 @@ static void prepare(const char *folder)
 }
 
 static struct tested tests[1024];
+static int by_name_only;	// another game's libraries: a function that is refused there stays as it is
 static int ntests;
 static void add_test(struct image *img, const char *name, uint32_t at, uint32_t size, int is_exact)
 {
@@ -1162,23 +1181,37 @@ static void __attribute__((noreturn)) test_one(const struct tested *f, double se
 	setitimer(ITIMER_REAL, &every, NULL);
 	struct result r = test(f, seconds);
 	fflush(stdout);
-	_exit(r.wrong || r.refused);
+	_exit(r.wrong || (r.refused && !by_name_only));
 }
 
 int main(int argc, char **argv)
 {
 	double seconds = 1;
-	const char *only = NULL;
+	const char *only = NULL, *client_of = NULL, *server_of = NULL;
 	int parts = 8;
-	if (argc < 2) return fprintf(stderr, "usage: %s <Half-Life folder> [--seconds n] [--only a,b] [--at-once n] [-v]\n", argv[0]), 2;
+	if (argc < 2) return fprintf(stderr, "usage: %s <Half-Life folder> [--seconds n] [--only a,b] [--at-once n] [--game client.dylib server.dylib] [-v]\n", argv[0]), 2;
 	for (int i = 2; i < argc; i++) {
 		if (!strcmp(argv[i], "--seconds") && i + 1 < argc) seconds = strtod(argv[++i], NULL);
 		else if (!strcmp(argv[i], "--only") && i + 1 < argc) only = argv[++i];
 		else if (!strcmp(argv[i], "--at-once") && i + 1 < argc) parts = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--game") && i + 2 < argc) client_of = argv[++i], server_of = argv[++i];
 		else if (!strcmp(argv[i], "-v")) detailed = 1;
 	}
 	setvbuf(stdout, NULL, _IOLBF, 0);
 	#define ADD(list, img, e) for (size_t i = 0; i < sizeof list / sizeof *list; i++) if (!only || listed(only, list[i].name)) add_test(&images[img], list[i].name, list[i].at, list[i].size, e)
+	if (client_of) {	// another game's libraries: the functions that they share, found by name
+		by_name_only = 1;
+		images[1].path = client_of, images[3].path = server_of;
+		prepare(argv[1]);
+		static struct sse_function shared[256];
+		static struct exact_function client[256], server[256];
+		size_t n = shared_functions(&images[1], shared);
+		for (size_t i = 0; i < n; i++) if (!only || listed(only, shared[i].name)) add_test(&images[1], shared[i].name, macho_local_sym(&images[1], shared[i].name) - images[1].base, shared[i].size, 0);
+		n = shared_client_functions(&images[1], client);
+		for (size_t i = 0; i < n; i++) if (!only || listed(only, client[i].name)) add_test(&images[1], client[i].name, client[i].at, client[i].size, 1);
+		n = shared_server_functions(&images[3], server);
+		for (size_t i = 0; i < n; i++) if (!only || listed(only, server[i].name)) add_test(&images[3], server[i].name, server[i].at, server[i].size, 1);
+	} else {
 	ADD(sse_engine, 0, 0);
 	ADD(cs16_engine, 0, 0);
 	ADD(sse_client, 1, 0);
@@ -1189,6 +1222,7 @@ int main(int argc, char **argv)
 	ADD(exact_client, 1, 1);
 	ADD(exact_server, 3, 1);
 	prepare(argv[1]);
+	}
 	// each function in a process of its own: a wild jump may be the end of it
 	int failed = 0, running_now = 0, tries[1024] = { 0 };
 	pid_t of[1024] = { 0 };

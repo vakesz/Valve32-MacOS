@@ -14,6 +14,15 @@ extern const struct guest_patch patch_halflife_server, patch_halflife_client, pa
 extern const struct guest_patch patch_goldsrc_walls, patch_goldsrc_water, patch_goldsrc_streams, patch_goldsrc_hulls, patch_goldsrc_model_textures, patch_goldsrc_vgui_text, patch_goldsrc_fonts, patch_goldsrc_exact, patch_goldsrc_events, patch_goldsrc_files, patch_goldsrc_weapons, patch_goldsrc_moves, patch_goldsrc_pending, patch_goldsrc_move_math, patch_goldsrc_engine_copies, patch_goldsrc_client_copies, patch_goldsrc_light, patch_goldsrc_cvar, patch_goldsrc_restart;
 extern const struct guest_patch patch_goldsrc_x87_engine, patch_goldsrc_x87_cs16, patch_goldsrc_x87_client, patch_goldsrc_x87_particles;
 extern const struct guest_patch patch_goldsrc_x87_exact_engine, patch_goldsrc_x87_exact_halflife, patch_goldsrc_x87_exact_client, patch_goldsrc_x87_exact_server;
+extern const struct guest_patch patch_tfc_client_math, patch_tfc_x87_client, patch_dod_client_math, patch_dod_x87_client, patch_dmc_client_math, patch_dmc_x87_client, patch_blue_shift_client_math, patch_blue_shift_x87_client, patch_opposing_force_client_math, patch_opposing_force_x87_client, patch_ricochet_client_math, patch_ricochet_x87_client, patch_deleted_scenes_client_math, patch_deleted_scenes_x87_client;
+extern const struct guest_patch patch_opposing_force_x87_exact_client, patch_opposing_force_x87_exact_server;
+extern const struct guest_patch patch_blue_shift_x87_exact_client, patch_blue_shift_x87_exact_server;
+extern const struct guest_patch patch_deleted_scenes_x87_exact_client, patch_deleted_scenes_x87_exact_server;
+extern const struct guest_patch patch_tfc_x87_exact_client, patch_tfc_x87_exact_server;
+extern const struct guest_patch patch_dod_x87_exact_client, patch_dod_x87_exact_server;
+extern const struct guest_patch patch_dmc_x87_exact_client, patch_dmc_x87_exact_server;
+extern const struct guest_patch patch_ricochet_x87_exact_client;
+extern const struct guest_patch patch_halflife_x87_exact_client, patch_halflife_x87_exact_server;
 static const struct guest_patch *const all[] = {
 	&patch_source2024_vguimatsurface,
 	&patch_source2024_checkerboard,
@@ -65,6 +74,13 @@ static const struct guest_patch *const all[] = {
 	&patch_goldsrc_lambert,
 	&patch_goldsrc_client_math,
 	&patch_halflife_client_math,
+	&patch_tfc_client_math,
+	&patch_dod_client_math,
+	&patch_dmc_client_math,
+	&patch_blue_shift_client_math,
+	&patch_opposing_force_client_math,
+	&patch_ricochet_client_math,
+	&patch_deleted_scenes_client_math,
 	&patch_goldsrc_particles,
 	&patch_goldsrc_walls,
 	&patch_goldsrc_water,
@@ -90,6 +106,13 @@ static const struct guest_patch *const all[] = {
 	&patch_goldsrc_x87_cs16,
 	&patch_goldsrc_x87_client,
 	&patch_halflife_x87_client,
+	&patch_tfc_x87_client,
+	&patch_dod_x87_client,
+	&patch_dmc_x87_client,
+	&patch_blue_shift_x87_client,
+	&patch_opposing_force_x87_client,
+	&patch_ricochet_x87_client,
+	&patch_deleted_scenes_x87_client,
 	&patch_goldsrc_x87_particles,
 	// last: it keeps the faster code the others put in, and the drawing copies
 	// above are made from entries it has not taken yet
@@ -98,6 +121,21 @@ static const struct guest_patch *const all[] = {
 	&patch_goldsrc_hulls,
 	&patch_goldsrc_x87_exact_client,
 	&patch_goldsrc_x87_exact_server,
+	&patch_opposing_force_x87_exact_client,
+	&patch_opposing_force_x87_exact_server,
+	&patch_blue_shift_x87_exact_client,
+	&patch_blue_shift_x87_exact_server,
+	&patch_deleted_scenes_x87_exact_client,
+	&patch_deleted_scenes_x87_exact_server,
+	&patch_tfc_x87_exact_client,
+	&patch_tfc_x87_exact_server,
+	&patch_dod_x87_exact_client,
+	&patch_dod_x87_exact_server,
+	&patch_dmc_x87_exact_client,
+	&patch_dmc_x87_exact_server,
+	&patch_ricochet_x87_exact_client,
+	&patch_halflife_x87_exact_client,
+	&patch_halflife_x87_exact_server,
 };
 
 int patch_jump(struct image *img, const char *fn, struct hfn *h)
@@ -143,7 +181,7 @@ void apply_guest_patches(struct image *img)
 	const char *path = macho_path_of(img), *base = strrchr(path, '/');
 	base = base ? base + 1 : path;
 	char hash[65] = "";
-	// Counter-Strike 1.6 and Half-Life have patches of their own for these places
+	// The GoldSrc games have patches of their own for these places
 	if (!playing_goldsrc && !getenv("MAC32_NOPATCH")) {
 		extern int macho_section(struct image *img, const char *seg, const char *sect, g32 *addr, uint32_t *size);
 		g32 text;

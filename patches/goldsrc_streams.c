@@ -85,7 +85,7 @@ static int apply(struct image *img)
 
 const struct guest_patch patch_goldsrc_streams = {
 	.library = "hw.dylib",
-	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = CS16 | HALF_LIFE,
+	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = ALL_GOLDSRC,
 	.game = "GoldSrc",
 	.what = "closes the files of streamed sounds and gives them enough memory",
 	.apply = apply,

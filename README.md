@@ -13,15 +13,15 @@ makes the slowest parts of these games much faster.
 | Game | State | FPS on an M1 Pro |
 |---|---|---|
 | Counter-Strike 1.6 | Plays online and on your own server | 650 to 960 |
-| Counter-Strike: Condition Zero | Planned | |
-| Counter-Strike: Condition Zero Deleted Scenes | Planned | |
+| Counter-Strike: Condition Zero | Every map starts, plays on your own server | 670 |
+| Counter-Strike: Condition Zero Deleted Scenes | Every map runs | 385 to 825 |
 | Counter-Strike: Source | Plays, needs an [older set of files](docs/internals.md#counter-strike-source) | 85 to 140 |
-| Day of Defeat | Planned | |
+| Day of Defeat | Every map starts, plays on your own server | 740 |
 | Day of Defeat: Source | Planned | |
-| Deathmatch Classic | Planned | |
+| Deathmatch Classic | Every map starts, plays on your own server | 1235 |
 | Half-Life | The whole single-player game | 760 or more |
-| Half-Life: Blue Shift | Planned | |
-| Half-Life: Opposing Force | Planned | |
+| Half-Life: Blue Shift | Every map runs | 505 to 960 |
+| Half-Life: Opposing Force | Every map runs | 765 to 910 |
 | Half-Life: Source | Planned | |
 | Half-Life Deathmatch: Source | Planned | |
 | Half-Life 2 | The whole campaign runs | 200 to 560 |
@@ -32,14 +32,14 @@ makes the slowest parts of these games much faster.
 | Left 4 Dead 2 | Planned | |
 | Portal | The whole game runs | 305 to 485 |
 | Portal 2 | Planned, next | |
-| Ricochet | Planned | |
-| Team Fortress Classic | Planned | |
+| Ricochet | Every map starts, plays on your own server | 1405 |
+| Team Fortress Classic | Every map starts, plays on your own server | 1150 |
 | Team Fortress 2 | Plays, needs [older shader files](docs/internals.md#team-fortress-2) | 85 to 105 |
 
 Planned games are not tested yet. They may start, and so may other 32-bit Mac games.
 
-Measured with V-Sync off, in a window: 1024x768 for Counter-Strike 1.6 and Half-Life,
-1280x720 for the others.
+Measured with V-Sync off, in a window: 1024x768 for the games in Steam's
+`Half-Life` folder (see [Play](#play)), 1280x720 for the others.
 
 Game controllers and voice chat input are not tested yet.
 
@@ -86,7 +86,22 @@ For Half-Life:
 MOD=valve mac32 run Half-Life
 ```
 
-Both games are in Steam's `Half-Life` folder, which is why the name is the same.
+Ten games are in Steam's `Half-Life` folder, which is why the name is the same. For the
+others, change the value of `MOD`:
+
+| Game | `MOD` |
+|---|---|
+| Counter-Strike: Condition Zero | `czero` |
+| Counter-Strike: Condition Zero Deleted Scenes | `czeror` |
+| Day of Defeat | `dod` |
+| Deathmatch Classic | `dmc` |
+| Half-Life: Blue Shift | `bshift` |
+| Half-Life: Opposing Force | `gearbox` |
+| Ricochet | `ricochet` |
+| Team Fortress Classic | `tfc` |
+
+These games limit themselves to 72 or 100 FPS. To go higher, type `fps_override 1` and
+`fps_max 1000` into the console, and turn V-Sync off in the video settings.
 
 For Half-Life 2:
 

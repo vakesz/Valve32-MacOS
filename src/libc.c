@@ -9,6 +9,7 @@
 #include <signal.h>
 #include <errno.h>
 #include <sys/time.h>
+#include <sys/stat.h>
 #include <sys/sysctl.h>
 #include <mach/mach_time.h>
 #include <mach-o/dyld.h>
@@ -113,6 +114,10 @@ uint32_t files_created;
 static void t_fopen(uint32_t *args, struct hres *r)
 {
 	FILE *f = fopen(G2H(A(0)), G2H(A(1)));
+	// macOS opens a folder as a file, Windows does not. Day of Defeat asks for a file with
+	// no name when a demo starts, got the folder of the game, and ended with an error.
+	struct stat st;
+	if (f && playing_goldsrc && !fstat(fileno(f), &st) && S_ISDIR(st.st_mode)) fclose(f), f = NULL, errno = EISDIR;
 	if (*(char *)G2H(A(1)) != 'r') files_created++;
 	else if (!f) f = shipped_shader_list(G2H(A(0)));
 	if (!f) LOG("fopen(%s, %s): %s\n", (char *)G2H(A(0)), (char *)G2H(A(1)), strerror(errno));	// with -v

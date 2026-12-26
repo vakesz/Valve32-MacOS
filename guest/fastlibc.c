@@ -324,9 +324,8 @@ static inline int behind(const struct clipplane *plane, const float *p)
 	}
 	return t < 0 ? 1 : t >= 0 ? 0 : 2;
 }
-int mac32_fast_hull_point(const struct hull *hull, int num, const float *p)
+static inline int leaf_at(const struct hull *hull, int num, const float *p)
 {
-	if (hull->first >= hull->last) return -1;
 	while (num >= 0) {
 		if (num < hull->first || num > hull->last) break;	// the original reports it
 		const struct clipnode *node = &hull->nodes[num];
@@ -336,11 +335,18 @@ int mac32_fast_hull_point(const struct hull *hull, int num, const float *p)
 	}
 	return num;
 }
+int mac32_fast_hull_point(const struct hull *hull, int num, const float *p)
+{
+	return hull->first >= hull->last ? -1 : leaf_at(hull, num, p);
+}
+// SV_HullPointContents also looks into a hull of a single node
+int mac32_fast_server_point(const struct hull *hull, int num, const float *p) { return leaf_at(hull, num, p); }
 
 
-// The whole of PM_RecursiveHullCheck. The trace is written only when every step was certain.
+// The whole of PM_RecursiveHullCheck, and of SV_RecursiveHullCheck, which steps back further from
+// a wall and takes no note of something see-through. The trace is written only when every step was certain.
 struct trace { int allsolid, startsolid, inopen, inwater; float fraction, end[3], normal[3], dist; };
-enum { SOLID = -2, EMPTY = -1, UNSURE = 2 };
+enum { SOLID = -2, EMPTY = -1, SEE_THROUGH = -15, UNSURE = 2 };
 static inline double mag(double x) { return __builtin_fabs(x); }
 static inline int point_between(const float *a, const float *b, double part, float *out)
 {
@@ -369,14 +375,14 @@ static double height(const struct clipplane *plane, const float *p, double *erro
 	return x + y + z - d;
 }
 int mac32_fast_hull_point(const struct hull *hull, int num, const float *p);
-static int hull_trace(const struct hull *hull, int num, float af, float bf, const float *a, const float *b, struct trace *trace)
+static int hull_trace(const struct hull *hull, int num, float af, float bf, const float *a, const float *b, struct trace *trace, int server)
 {
 	for (;;) {
 		if (num < 0) {
 			if (num == SOLID) { trace->startsolid = 1; return 1; }
 			trace->allsolid = 0;
 			if (num == EMPTY) trace->inopen = 1;
-			else trace->inwater = 1;
+			else if (!server || num != SEE_THROUGH) trace->inwater = 1;
 			return 1;
 		}
 		if (num < hull->first || num > hull->last) return UNSURE;	// the original reports it
@@ -407,7 +413,7 @@ static int hull_trace(const struct hull *hull, int num, float af, float bf, cons
 		}
 		double way = (double)bf - af;		// exact, or nearly: both are fractions
 		if (!point_between(a, b, f, mid) || !fraction_between(af, way, f, &midf)) return UNSURE;
-		int go_on = hull_trace(hull, node->child[side], af, midf, a, mid, trace);
+		int go_on = hull_trace(hull, node->child[side], af, midf, a, mid, trace, server);
 		if (go_on != 1) return go_on;
 		int there = mac32_fast_hull_point(hull, node->child[!side], mid);
 		if (there >= 0) return UNSURE;
@@ -415,7 +421,7 @@ static int hull_trace(const struct hull *hull, int num, float af, float bf, cons
 			num = node->child[!side];
 			af = midf;
 			// the rest goes from mid, which has to outlive this turn of the loop
-			return hull_trace(hull, num, af, bf, mid, b, trace);
+			return hull_trace(hull, num, af, bf, mid, b, trace, server);
 		}
 		if (trace->allsolid) return 0;
 		for (int i = 0; i < 3; i++) trace->normal[i] = side ? 0 - plane->normal[i] : plane->normal[i];
@@ -424,7 +430,7 @@ static int hull_trace(const struct hull *hull, int num, float af, float bf, cons
 		if (way == 0) short_way = (float)way;
 		else if (!same_float(way, mag(way) * 0x1p-52, &short_way)) return UNSURE;
 		while ((there = mac32_fast_hull_point(hull, hull->first, mid)) == SOLID) {
-			if (!same_float(f + -0.05, 0x1p-52, &f)) return UNSURE;
+			if (!same_float(f + (server ? -0.1 : -0.05), 0x1p-52, &f)) return UNSURE;
 			if (f < 0) return UNSURE;	// the original reports it
 			if (!fraction_between(af, short_way, f, &midf) || !point_between(a, b, f, mid)) return UNSURE;
 		}
@@ -434,13 +440,21 @@ static int hull_trace(const struct hull *hull, int num, float af, float bf, cons
 		return 0;
 	}
 }
-int mac32_fast_hull_trace(const struct hull *hull, int num, float af, float bf, const float *a, const float *b, struct trace *trace)
+static inline int whole_trace(const struct hull *hull, int num, float af, float bf, const float *a, const float *b, struct trace *trace, int server)
 {
 	if (num >= 0 && hull->first >= hull->last) return UNSURE;
 	struct trace t = *trace;
-	int go_on = hull_trace(hull, num, af, bf, a, b, &t);
+	int go_on = hull_trace(hull, num, af, bf, a, b, &t, server);
 	if (go_on != UNSURE) *trace = t;
 	return go_on;
+}
+int mac32_fast_hull_trace(const struct hull *hull, int num, float af, float bf, const float *a, const float *b, struct trace *trace)
+{
+	return whole_trace(hull, num, af, bf, a, b, trace, 0);
+}
+int mac32_fast_server_trace(const struct hull *hull, int num, float af, float bf, const float *a, const float *b, struct trace *trace)
+{
+	return whole_trace(hull, num, af, bf, a, b, trace, 1);
 }
 
 // The loop of _PM_PlayerTrace over the things a player can bump into, from number i on.
@@ -493,7 +507,7 @@ int mac32_fast_player_trace(char *frame, int i, const struct trace_globals *g)
 		}
 		if (hull->first >= hull->last) return i;
 		struct player_trace t = { .t = { .allsolid = 1, .fraction = 1, .end = { end[0], end[1], end[2] } } };
-		if (hull_trace(hull, hull->first, 0, 1, a, b, &t.t) == UNSURE) return i;
+		if (hull_trace(hull, hull->first, 0, 1, a, b, &t.t, 0) == UNSURE) return i;
 		if (t.t.allsolid) t.t.startsolid = 1;
 		if (t.t.startsolid) t.t.fraction = 0;
 		if (!(nearest->t.fraction > t.t.fraction)) continue;

@@ -197,7 +197,8 @@ test-goldsrc-x87-exact: src/fastlibc.h
 	arch -x86_64 $(GOLDSRC_X87_EXACT_TEST) "$(HALF_LIFE)" $(GOLDSRC_X87_EXACT_ARGS)
 .PHONY: test-goldsrc-x87-exact
 
-# Every copy in both lists against its original, one function at a time on made-up memory.
+# Every copy in both lists against its original, one function at a time on made-up memory,
+# then those that the other games' libraries share.
 # X87_ANY_ARGS: --seconds per function (1), --only a,b, -v.
 X87_ANY_TEST = /private/tmp/mac32-test-x87-any
 test-x87-any:
@@ -205,6 +206,10 @@ test-x87-any:
 	  tools/test-x87-any.c src/tramp.s -o $(X87_ANY_TEST)
 	codesign --force --sign - $(X87_ANY_TEST)
 	arch -x86_64 $(X87_ANY_TEST) "$(HALF_LIFE)" $(X87_ANY_ARGS)
+	for game in valve/hl gearbox/opfor bshift/bshift czeror/cz tfc/tfc dod/dod dmc/dmc ricochet/ricochet; do \
+	  mod=$$(dirname $$game); library=$$(basename $$game); echo "$$mod"; \
+	  arch -x86_64 $(X87_ANY_TEST) "$(HALF_LIFE)" --game $$mod/cl_dlls/client.dylib $$mod/dlls/$$library.dylib $(X87_ANY_ARGS) || exit 1; \
+	done
 .PHONY: test-x87-any
 
 # An app bundle around the same binary, so the game window has an app identity

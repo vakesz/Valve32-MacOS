@@ -177,7 +177,7 @@ static int apply_hulls(struct image *img)
 
 const struct guest_patch patch_goldsrc_hulls = {
 	.library = "hw.dylib",
-	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = CS16 | HALF_LIFE,
+	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = ALL_GOLDSRC,
 	.game = "GoldSrc",
 	.what = "hit boxes of models are worked out once a frame",
 	.apply = apply_hulls,

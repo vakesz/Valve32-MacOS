@@ -1,12 +1,13 @@
-// Native replacements for the skeletal animation math of the clients of Counter-Strike 1.6
-// and Half-Life.
+// Native replacements for the skeletal animation math of the clients of Counter-Strike 1.6,
+// Half-Life and Valve's other games on this engine.
 //
-// Both are built with x87 floating point, which Rosetta emulates at roughly
+// All are built with x87 floating point, which Rosetta emulates at roughly
 // 20 ns per instruction, so a player model's bone setup costs about 1 ms. These
 // leaf functions (Half-Life SDK mathlib and StudioModelRenderer) are pure, so
 // each runs on the host with SSE for about the price of one bridge crossing.
 // The rotation and blending loops run for the entire model in one crossing.
-// The two clients share this code; only StudioSetupBones keeps its variables elsewhere.
+// The clients share this code; only StudioSetupBones keeps its variables elsewhere or is
+// a function of the game's own.
 #include "../src/patches.h"
 #include "bone_math.h"
 #include <math.h>
@@ -213,10 +214,11 @@ static inline void calc_bone_position(uint32_t *args)
 }
 
 // StudioSlerpBones(this, q1, pos1, q2, pos2, s): blends the second pose into the first
+static uint8_t header_at = 0x40;		// where the renderer keeps the model's header; Day of Defeat has more in front of it
 static unsigned bone_count(uint32_t *args)
 {
 	const uint32_t *renderer = G2H(args[0]);
-	const int *header = G2H(renderer[0x40 / 4]);
+	const int *header = G2H(renderer[header_at / 4]);
 	return header[0x8c / 4] > 0 ? (unsigned)header[0x8c / 4] : 0;
 }
 static void slerp_bones(uint32_t *args)
@@ -271,7 +273,7 @@ static void rotation_bones(uint32_t *args, struct hres *r)
 }
 
 extern const uint8_t rotation_start[], rotation_end[], rotation_q_target[],
-                     rotation_p_target[], rotation_call[], rotation_tail[],
+                     rotation_p_target[], rotation_header[], rotation_call[], rotation_tail[],
                      rotation_resume[];
 
 __asm__(
@@ -286,7 +288,8 @@ __asm__(
 	".byte 0x81, 0x7e, 0x44\n"
 	"_rotation_p_target: .long 0\n"
 	"jne 1f\n"
-	"movl 0x40(%ecx), %esi\n"
+	".byte 0x8b, 0x71\n"		// movl header_at(%ecx), %esi
+	"_rotation_header: .byte 0x40\n"
 	"movl 0x8c(%esi), %esi\n"
 	"testl %esi, %esi\n"
 	"jle 1f\n"
@@ -528,7 +531,7 @@ static int install_rotations(struct image *img)
 	static const uint8_t enter[] = {0x89,0x7d,0xa0,0x89,0x55,0xac,0x8b,0x31};
 	static const uint8_t quaternion_call[] = {0xff,0x50,0x40};
 	static const uint8_t position_call[] = {0xff,0x50,0x44,0x8b,0x55,0xac,0x89,0xf9};
-	static const uint8_t leave[] = {0x3b,0x9e,0x8c,0,0,0,0x0f,0x8c,0x6b,0xff,0xff,0xff,0xdd,0x45,0xb0};
+	static const uint8_t header[] = {0x8b,0x71}, leave[] = {0x3b,0x9e,0x8c,0,0,0,0x0f,0x8c,0x6b,0xff,0xff,0xff,0xdd,0x45,0xb0};
 	g32 quaternion = macho_local_sym(img, bone_quaternion_symbol);
 	g32 position = macho_local_sym(img, bone_position_symbol);
 	g32 calc = macho_local_sym(img, "__ZN20CStudioModelRenderer19StudioCalcRotationsEPA3_fPA4_fP16mstudioseqdesc_tP13mstudioanim_tf");
@@ -536,8 +539,9 @@ static int install_rotations(struct image *img)
 	if (!quaternion || !position || !calc || memcmp(G2H(site), enter, sizeof enter) ||
 	    memcmp(G2H(calc + 0x139), quaternion_call, sizeof quaternion_call) ||
 	    memcmp(G2H(calc + 0x165), position_call, sizeof position_call) ||
-	    memcmp(G2H(calc + 0x189), leave, sizeof leave))
+	    memcmp(G2H(calc + 0x17f), header, sizeof header) || memcmp(G2H(calc + 0x189), leave, sizeof leave))
 		return 0;
+	header_at = *(uint8_t *)G2H(calc + 0x181);
 	g32 stub = hfn_stub(&entry);
 	if (!stub) return 0;
 	size_t size = rotation_offset(rotation_end);
@@ -545,6 +549,7 @@ static int install_rotations(struct image *img)
 	memcpy(G2H(code), rotation_start, size);
 	rotation_word(code + rotation_offset(rotation_q_target), quaternion);
 	rotation_word(code + rotation_offset(rotation_p_target), position);
+	*(uint8_t *)G2H(code + (uint32_t)rotation_offset(rotation_header)) = header_at;
 	rotation_relative(code + rotation_offset(rotation_call), stub);
 	rotation_relative(code + rotation_offset(rotation_tail), calc + 0x168);
 	rotation_relative(code + rotation_offset(rotation_resume), site + 6);
@@ -585,13 +590,14 @@ static int apply(struct image *img, const struct bone_loop *loop)
 	}
 #if defined(__x86_64__)
 	if (!install_rotations(img)) fprintf(stderr, "[client-rotations] loop guard failed\n");
-	if (!install_child_matrices(img, loop)) fprintf(stderr, "[client-child-matrix] loop guard failed\n");
+	if (loop && !install_child_matrices(img, loop)) fprintf(stderr, "[client-child-matrix] loop guard failed\n");
 #endif
 	return 1;
 }
 
 static int apply_cs16(struct image *img) { return apply(img, &cs16_loop); }
 static int apply_halflife(struct image *img) { return apply(img, &halflife_loop); }
+static int apply_plain(struct image *img) { return apply(img, NULL); }	// the last loop is compiled differently there and only calls the faster functions
 
 const struct guest_patch patch_goldsrc_client_math = {
 	.library = "client.dylib", .sha256 = "f52ffe4e1058f08f3cc21e73a16ed3b9f3afb1fada4df05c260adb6e4242836b",
@@ -601,3 +607,13 @@ const struct guest_patch patch_halflife_client_math = {
 	.library = "client.dylib", .sha256 = "ad30fb6a7eff0433d6076bfced572014757975fafd60cd9e473f3b94b7ffd728",
 	.game = "Half-Life", .what = "native skeletal animation math", .apply = apply_halflife,
 };
+#define SHARED(id, title, hash, how) \
+	const struct guest_patch patch_##id##_client_math = { .library = "client.dylib", .sha256 = hash, .game = title, \
+		.what = "native skeletal animation math", .apply = how }
+SHARED(tfc, "Team Fortress Classic", "5b019b181d46f4caf7e541b876b59f4e382a4435ca50f353b58ed536bc2c2588", apply_halflife);
+SHARED(dod, "Day of Defeat", "93eb6e3a19855659c177468e94f67bf4fd956ba1360c9debb01a18b19f310d8d", apply_plain);
+SHARED(dmc, "Deathmatch Classic", "262a6e662a64c7d2f9e86de849cf21ae0900388fee74840c3d2aa9161a06d58f", apply_plain);
+SHARED(blue_shift, "Blue Shift", "64c5947b6efb86994c3f18b83736b2d441194f160d8742391b87a8e729431fb4", apply_halflife);
+SHARED(opposing_force, "Opposing Force", "9f6d343742906dce5cb8b143fcd7b3fc95e9f877664789a0f18cd2db7aa5edf7", apply_halflife);
+SHARED(ricochet, "Ricochet", "912e1e1f3b05ac2161d94e14a932d06ab37021cf3d01672b61bf9b6165e506d8", apply_plain);
+SHARED(deleted_scenes, "Condition Zero Deleted Scenes", "d43e70bcedabb610f82b084d1ada8614426597c74be8339f0c9123161d20890f", apply_plain);

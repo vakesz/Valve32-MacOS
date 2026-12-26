@@ -4,7 +4,7 @@
 // Reading the pixels from a buffer object makes the copy asynchronous; the
 // texture, its contents and the order of commands stay the same.
 // Changes of light maps go through the GL queue where they can (gl_lightmaps.c).
-// Both are for Counter-Strike 1.6 and Half-Life only.
+// Both are for the GoldSrc games only.
 #include "thunks.h"
 #include <OpenGL/OpenGL.h>
 #include <OpenGL/gl.h>
