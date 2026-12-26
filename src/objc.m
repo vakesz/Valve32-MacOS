@@ -570,7 +570,7 @@ static void follow_pointer(void)
 {
 	static BOOL hidden;
 	NSWindow *w = clear_view.window;
-	BOOL want = w.isKeyWindow && NSApp.active &&
+	BOOL want = !quiet && w.isKeyWindow && NSApp.active &&
 	            NSPointInRect([clear_view convertPoint:w.mouseLocationOutsideOfEventStream fromView:nil], clear_view.bounds);
 	if (want == hidden) return;
 	hidden = want;
@@ -678,7 +678,7 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 	if (want_foreground && !strcmp(selname, "sharedApplication") && object_isClass(target)) {
 		NSApplication *had = NSApp;
 		call_host(target, super_cls, hsel, "sharedApplication (first)", ga, r, sret);
-		if (!had && NSApp) [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+		if (!had && NSApp) [NSApp setActivationPolicy:quiet ? NSApplicationActivationPolicyAccessory : NSApplicationActivationPolicyRegular];
 		return;
 	}
 	// The Source launcher raises its window at every frame in which the game set
@@ -688,6 +688,20 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 	    (!strcmp(selname, "makeKeyAndOrderFront:") && [target isKindOfClass:[NSWindow class]] &&
 	     [(NSWindow *)target isKeyWindow] && [(NSWindow *)target isVisible])))
 		return;
+	// A quiet test run opens its window behind all others and never takes the
+	// keyboard, but tells the game it did: a game in the background may sleep.
+	if (quiet && target == NSApp && !strcmp(selname, "activateIgnoringOtherApps:")) return;
+	if (quiet && [target isKindOfClass:[NSWindow class]] && (!strcmp(selname, "makeKeyAndOrderFront:") || !strcmp(selname, "orderFront:") ||
+	    !strcmp(selname, "orderFrontRegardless") || !strcmp(selname, "makeKeyWindow"))) {
+		void (^show)(void) = ^{
+			if ([(NSWindow *)target isVisible]) return;
+			[(NSWindow *)target orderBack:nil];
+			[[NSNotificationCenter defaultCenter] postNotificationName:NSWindowDidBecomeKeyNotification object:target];
+		};
+		if ([NSThread isMainThread]) show();
+		else dispatch_sync(dispatch_get_main_queue(), show);
+		return;
+	}
 	if (ui_on_main(target, selname)) {
 		// the drawing may be OpenGL done with this thread's context (the
 		// caller waits meanwhile, so the context is used by one thread)
@@ -1904,7 +1918,7 @@ void mac32_become_foreground(void)
 {
 	want_foreground = 1;
 	if (!NSApp) return;
-	void (^set)(void) = ^{ [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular]; };
+	void (^set)(void) = ^{ [NSApp setActivationPolicy:quiet ? NSApplicationActivationPolicyAccessory : NSApplicationActivationPolicyRegular]; };
 	if ([NSThread isMainThread]) set();
 	else dispatch_async(dispatch_get_main_queue(), set);
 }
@@ -1914,8 +1928,31 @@ void mac32_become_foreground(void)
 // reach the screen (see mac32_become_foreground). Use the program's own
 // NSApplication subclass when it has one loaded by now: the bundle's
 // NSPrincipalClass, else the first subclass it defines.
+static NSModalResponse no_alert(id self, SEL _cmd)
+{
+	(void)_cmd;
+	fprintf(stderr, "[mac32] alert: %s: %s\n", [self messageText].UTF8String, [self informativeText].UTF8String);
+	return NSAlertFirstButtonReturn;
+}
+static void no_sheet(id self, SEL _cmd, NSWindow *window, void (^done)(NSModalResponse))
+{
+	(void)window;
+	NSModalResponse answer = no_alert(self, _cmd);
+	// SDL starts to wait for the answer after this returns
+	if (done) CFRunLoopPerformBlock(CFRunLoopGetMain(), (CFTypeRef)@[ NSDefaultRunLoopMode, NSModalPanelRunLoopMode ], ^{ done(answer); });
+}
+static void stay_behind(id self, SEL _cmd, NSUInteger how) { (void)self; (void)_cmd; (void)how; }
+static BOOL stay_behind_too(id self, SEL _cmd, NSUInteger how) { (void)self; (void)_cmd; (void)how; return YES; }
 void mac32_early_app(void)
 {
+	if (quiet) {
+		// nobody answers an alert of a quiet test run, and it would come to the front
+		method_setImplementation(class_getInstanceMethod([NSAlert class], @selector(runModal)), (IMP)no_alert);
+		method_setImplementation(class_getInstanceMethod([NSAlert class], @selector(beginSheetModalForWindow:completionHandler:)), (IMP)no_sheet);
+		method_setImplementation(class_getInstanceMethod([NSApplication class], @selector(activateIgnoringOtherApps:)), (IMP)stay_behind);
+		method_setImplementation(class_getInstanceMethod([NSApplication class], @selector(activate)), (IMP)stay_behind);
+		method_setImplementation(class_getInstanceMethod([NSRunningApplication class], @selector(activateWithOptions:)), (IMP)stay_behind_too);
+	}
 	// ApplePersistence: a while after a window opens, macOS saves the program's windows
 	// to bring them back after a restart, and a running game stood still for 20 ms.
 	[[NSUserDefaults standardUserDefaults] registerDefaults:@{ @"ApplePressAndHoldEnabled": @NO, @"ApplePersistence": @NO }];
@@ -1928,8 +1965,9 @@ void mac32_early_app(void)
 	}
 	if (!c || ![c isSubclassOfClass:[NSApplication class]]) c = [NSApplication class];
 	[c sharedApplication];
-	[NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
-	[NSApp activateIgnoringOtherApps:YES];
+	[NSApp setActivationPolicy:quiet ? NSApplicationActivationPolicyAccessory : NSApplicationActivationPolicyRegular];
+	if (quiet) [[[NSProcessInfo processInfo] beginActivityWithOptions:NSActivityUserInitiated | NSActivityLatencyCritical reason:@"test run"] retain];
+	else [NSApp activateIgnoringOtherApps:YES];
 	LOG("objc: NSApp is a %s\n", class_getName(object_getClass(NSApp)));
 }
 

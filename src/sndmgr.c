@@ -88,6 +88,7 @@ static void render(void *ud, AudioQueueRef q, AudioQueueBufferRef b)
 	c->busy = c->head != NULL;
 	pthread_mutex_unlock(&c->lk);
 	memset(out + got * c->channels, 0, (want - got) * 2 * c->channels);	// silence when starved
+	if (quiet) memset(out, 0, want * 2 * c->channels);
 	b->mAudioDataByteSize = want * 2 * c->channels;
 	AudioQueueEnqueueBuffer(q, b, 0, NULL);
 }

@@ -1134,7 +1134,7 @@ static void describe(const struct tcase *c, unsigned i, int word, uint32_t was, 
 }
 
 // Run the candidate over the recorded inputs. Returns 1 if nothing differs.
-static int check(const struct tcase *c, g32 fn, const char *phase, unsigned first, unsigned last, int quiet)
+static int check(const struct tcase *c, g32 fn, const char *phase, unsigned first, unsigned last, int silent)
 {
 	for (unsigned w = last; w-- > first;) {
 		const struct reference *r = &refs[w];
@@ -1153,7 +1153,7 @@ static int check(const struct tcase *c, g32 fn, const char *phase, unsigned firs
 				memcpy(&is, G2H(ARENA + 4 * word), 4);
 			}
 			if (!what) continue;
-			if (!quiet) {
+			if (!silent) {
 				printf("MISMATCH %s (%s, control word %#x, input %u): %s\n", c->name, phase, words[w].cw, i, what);
 				describe(c, i, word, was, is);
 			}
@@ -1163,7 +1163,7 @@ static int check(const struct tcase *c, g32 fn, const char *phase, unsigned firs
 			const struct loaded *m = &images[c->image];
 			int word = differ(m->after, G2H(m->data_addr), m->data_size & ~7u, 0);
 			if (word >= 0) {
-				if (!quiet) printf("MISMATCH %s (%s): global at %s+%#x\n", c->name, phase, m->path, m->data_addr - m->base + 4 * word);
+				if (!silent) printf("MISMATCH %s (%s): global at %s+%#x\n", c->name, phase, m->path, m->data_addr - m->base + 4 * word);
 				return 0;
 			}
 		}

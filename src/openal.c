@@ -3,6 +3,17 @@
 #include <OpenAL/al.h>
 #include <OpenAL/alc.h>
 #include "thunks.h"
+#include <stdlib.h>
+#include <string.h>
+
+// a quiet test run plays silence, which is 0x80 in 8 bits
+static void w_alBufferData(ALuint buffer, ALenum format, const void *data, ALsizei size, ALsizei rate)
+{
+	void *silence = quiet && data && size > 0 ? malloc((size_t)size) : NULL;
+	if (silence) memset(silence, format == AL_FORMAT_MONO8 || format == AL_FORMAT_STEREO8 ? 0x80 : 0, (size_t)size);
+	if (silence || !quiet) alBufferData(buffer, format, silence ? silence : data, size, rate);
+	free(silence);
+}
 
 static struct hfn al[] = {
 	G("_alcOpenDevice", alcOpenDevice, "o:p"), G("_alcCloseDevice", alcCloseDevice, "b:o"),
@@ -17,7 +28,7 @@ static struct hfn al[] = {
 	G("_alGetError", alGetError, "i:"), G("_alGetString", alGetString, "S:i"),
 	G("_alGenBuffers", alGenBuffers, "v:ip"), G("_alDeleteBuffers", alDeleteBuffers, "v:ip"),
 	G("_alGenSources", alGenSources, "v:ip"), G("_alDeleteSources", alDeleteSources, "v:ip"),
-	G("_alBufferData", alBufferData, "v:uipii"),
+	G("_alBufferData", w_alBufferData, "v:uipii"),
 	G("_alGetSourcei", alGetSourcei, "v:uip"), G("_alSourcei", alSourcei, "v:uii"),
 	G("_alSourcef", alSourcef, "v:uif"), G("_alSource3f", alSource3f, "v:uifff"),
 	G("_alListener3f", alListener3f, "v:ifff"), G("_alListenerf", alListenerf, "v:if"),

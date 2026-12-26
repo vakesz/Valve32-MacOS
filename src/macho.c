@@ -89,6 +89,15 @@ g32 macho_local_sym(struct image *img, const char *name)
 	return 0;
 }
 
+g32 macho_base(struct image *img) { return img->lo + (g32)img->slide; }
+
+uint32_t macho_local_size(struct image *img, g32 function)
+{
+	uint32_t lo = 0, hi = img->nbya;
+	while (lo < hi) { uint32_t m = (lo + hi) / 2; if (img->bya[m].addr <= function) lo = m + 1; else hi = m; }
+	return lo < img->nbya ? img->bya[lo].addr - function : 0;
+}
+
 static g32 sym_in_tree(struct image *img, const char *name)
 {
 	g32 a = macho_sym(img, name);

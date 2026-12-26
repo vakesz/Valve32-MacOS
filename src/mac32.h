@@ -15,8 +15,12 @@ void die(const char *fmt, ...) __attribute__((noreturn, format(printf, 1, 2)));
 extern int verbose;
 extern uint32_t frames_shown;
 void frame_shown(void);		// frames.c: counts it, with MAC32_FRAMESTATS
-enum { CS16 = 1, HALF_LIFE = 2 };
-extern int playing_goldsrc;	// one of these two, or 0: turns on what is made for them
+enum {
+	CS16 = 1, HALF_LIFE = 2, TFC = 4, DOD = 8, DMC = 16, OPPOSING_FORCE = 32, RICOCHET = 64, BLUE_SHIFT = 128,
+	CONDITION_ZERO = 256, DELETED_SCENES = 512, ALL_GOLDSRC = 1023
+};
+extern int quiet;		// MAC32_QUIET: a test run that leaves the user's sound, pointer and front window alone
+extern int playing_goldsrc;	// one of these, or 0 for any other program: turns on what is made for them
 #define LOG(...) do { if (verbose) fprintf(stderr, "[mac32] " __VA_ARGS__); } while (0)
 
 // lowmem.c: everything the guest sees lives below 4 GB.
@@ -112,6 +116,8 @@ uint32_t text_fix(g32 first, const uint8_t *starts, size_t nstarts, g32 text, ui
 void text_fix_stubs(g32 stubs, uint32_t size);
 int text_fix_test(void);
 g32 macho_local_sym(struct image *img, const char *name);
+g32 macho_base(struct image *img);	// where the image was loaded
+uint32_t macho_local_size(struct image *img, g32 function);	// from here to the next symbol, 0 if none
 const char *macho_path_of(struct image *img);
 struct image *macho_image_at(g32 a);		// the one that holds this address
 const uint8_t *macho_file_bytes(struct image *img, size_t *n);	// its i386 slice	// local symbols too

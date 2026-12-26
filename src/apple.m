@@ -20,6 +20,7 @@ OLD_CALLS_END
 // macOS ignores; ask AppKit as well.
 static int w_SetFrontProcess(const ProcessSerialNumber *p)
 {
+	if (quiet) return 0;
 	// the Carbon call, made this early, also keeps windows off the screen
 	int self = p && !p->highLongOfPSN && p->lowLongOfPSN == kCurrentProcess;
 	OLD_CALLS_BEGIN
@@ -71,7 +72,10 @@ static uint32_t w_GetCurrentEventButtonState(void)
 	}
 	return state;
 }
-static int w_CGWarpMouseCursorPosition(float x, float y) { return CGWarpMouseCursorPosition(CGPointMake(x, y)); }
+static int w_CGDisplayHideCursor(uint32_t display) { return quiet ? 0 : CGDisplayHideCursor(display); }
+static int w_CGDisplayShowCursor(uint32_t display) { return quiet ? 0 : CGDisplayShowCursor(display); }
+static int w_CGAssociateMouseAndMouseCursorPosition(int on) { return quiet ? 0 : CGAssociateMouseAndMouseCursorPosition(on != 0); }
+static int w_CGWarpMouseCursorPosition(float x, float y) { return quiet ? 0 : CGWarpMouseCursorPosition(CGPointMake(x, y)); }
 static int32_t w_CFArrayGetCount(CFArrayRef a) { return (int32_t)CFArrayGetCount(a); }
 static const void *w_CFArrayGetValueAtIndex(CFArrayRef a, int32_t i) { return CFArrayGetValueAtIndex(a, i); }
 static int32_t w_CFDataGetLength(CFDataRef d) { return (int32_t)CFDataGetLength(d); }
@@ -474,11 +478,11 @@ static struct hfn apple[] = {
 	G("_CGDisplayModeGetIODisplayModeID", CGDisplayModeGetIODisplayModeID, "i:o"),
 	G("_CGDisplayModeRelease", CGDisplayModeRelease, "v:o"),
 	G("_CGDisplayModeRetain", CGDisplayModeRetain, "o:o"),
-	G("_CGDisplayHideCursor", CGDisplayHideCursor, "i:u"),
-	G("_CGDisplayShowCursor", CGDisplayShowCursor, "i:u"),
+	G("_CGDisplayHideCursor", w_CGDisplayHideCursor, "i:u"),
+	G("_CGDisplayShowCursor", w_CGDisplayShowCursor, "i:u"),
 	G("_CGCursorIsVisible", w_CGCursorIsVisible, "i:"),
 	G("_CGWarpMouseCursorPosition", w_CGWarpMouseCursorPosition, "i:ff"),
-	G("_CGAssociateMouseAndMouseCursorPosition", CGAssociateMouseAndMouseCursorPosition, "i:i"),
+	G("_CGAssociateMouseAndMouseCursorPosition", w_CGAssociateMouseAndMouseCursorPosition, "i:i"),
 	G("_CGWindowLevelForKey", CGWindowLevelForKey, "i:i"),
 	G("_CGDisplayIDToOpenGLDisplayMask", CGDisplayIDToOpenGLDisplayMask, "u:u"),
 	G("_CGOpenGLDisplayMaskToDisplayID", CGOpenGLDisplayMaskToDisplayID, "u:u"),

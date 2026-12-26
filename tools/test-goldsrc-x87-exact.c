@@ -1620,8 +1620,8 @@ int main(int argc, char **argv)
 	extern char **environ;
 	enum { BROKEN = 72 };		// fewer say too little: 17 to 22 of 24, depending on which
 	unsigned noticed = 0;
-	posix_spawn_file_actions_t quiet;
-	posix_spawn_file_actions_init(&quiet), posix_spawn_file_actions_addopen(&quiet, 2, "/dev/null", O_WRONLY, 0);
+	posix_spawn_file_actions_t no_output;
+	posix_spawn_file_actions_init(&no_output), posix_spawn_file_actions_addopen(&no_output, 2, "/dev/null", O_WRONLY, 0);
 	enum { AT_ONCE = 6 };
 	for (int from = -1; from < BROKEN && !failed; from += AT_ONCE) {
 		pid_t child[AT_ONCE] = { 0 };
@@ -1631,7 +1631,7 @@ int main(int argc, char **argv)
 			uint32_t size = sizeof self;
 			snprintf(number, sizeof number, "%d", k);
 			char *const command[] = { self, argv[1], "10", "--damage", number, NULL };
-			if (_NSGetExecutablePath(self, &size) || posix_spawn(&child[k - from], self, &quiet, NULL, command, environ)) child[k - from] = 0;
+			if (_NSGetExecutablePath(self, &size) || posix_spawn(&child[k - from], self, &no_output, NULL, command, environ)) child[k - from] = 0;
 		}
 		for (int k = from; k < to; k++) {
 			int status = 0;

@@ -16,7 +16,7 @@
 #include <mach-o/dyld.h>
 #include <CoreFoundation/CoreFoundation.h>
 
-int verbose, playing_goldsrc;
+int verbose, playing_goldsrc, quiet;
 extern int trace_calls, unresolved_count;
 extern const char *trace_only;
 g32 g_argv, g_envp, g_apple, g_progname;
@@ -170,13 +170,21 @@ static void run_entry(g32 entry)
 
 static void *churn_thread(void *fn) { gcall((g32)(uintptr_t)fn, 1, 1); return NULL; }
 
-// The drawing changes in src/ are made for and tested with these two games.
+// The drawing changes in src/ are made for and tested with Valve's own games on this engine.
 static int goldsrc_game(int n, char **v)
 {
 	if (n < 1) return 0;
 	const char *leaf = strrchr(v[0], '/');
 	if (strcmp(leaf ? leaf + 1 : v[0], "hl_osx")) return 0;
-	for (int k = 1; k + 1 < n; k++) if (!strcmp(v[k], "-game")) return !strcmp(v[k + 1], "cstrike") ? CS16 : !strcmp(v[k + 1], "valve") ? HALF_LIFE : 0;
+	static const struct { const char *folder; int game; } games[] = {
+		{ "cstrike", CS16 }, { "valve", HALF_LIFE }, { "tfc", TFC }, { "dod", DOD }, { "dmc", DMC }, { "gearbox", OPPOSING_FORCE },
+		{ "ricochet", RICOCHET }, { "bshift", BLUE_SHIFT }, { "czero", CONDITION_ZERO }, { "czeror", DELETED_SCENES },
+	};
+	for (int k = 1; k + 1 < n; k++) {
+		if (strcmp(v[k], "-game")) continue;
+		for (size_t g = 0; g < sizeof games / sizeof *games; g++) if (!strcmp(v[k + 1], games[g].folder)) return games[g].game;
+		return 0;
+	}
 	return HALF_LIFE;	// without -game it is Half-Life
 }
 extern int mac32_fast_present __attribute__((weak_import));	// present.c, a library of its own
@@ -223,6 +231,7 @@ void restart_program(const char *command_line)
 int main(int argc, char **argv)
 {
 	int i = 1;
+	quiet = getenv("MAC32_QUIET") != NULL;
 	char *tier0 = NULL, *deps = NULL, *selftest = NULL;
 	int selftest_gl = 0;
 	for (; i < argc && argv[i][0] == '-'; i++) {
