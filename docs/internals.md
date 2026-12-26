@@ -401,7 +401,7 @@ Known faults of the games themselves:
   something only set up by playing. Load a map first.
 - The message a server shows when you join is a web page in Counter-Strike, Condition
   Zero and Day of Defeat. Mac32 does not run the game's built-in browser, so it is empty.
-- While a game connects, it writes the start of a demo to `demoheader.tmp` in its
+- While a game connects, it writes the start of a demo to `demoheader.dmf` in its
   folder. When a second copy of the game connects before `record`, the demo is broken.
 
 ## Finding problems
