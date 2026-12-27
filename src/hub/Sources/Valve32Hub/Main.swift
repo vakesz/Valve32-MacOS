@@ -29,6 +29,10 @@ struct HubApp: App {
             GameCommands(model: model)
             CommandGroup(replacing: .help) {
                 Link("Valve32 Help", destination: Links.project)
+                Menu("Support Valve32") {
+                    Link("GitHub Sponsors", destination: Links.githubSponsors)
+                    Link("Ko-fi", destination: Links.kofi)
+                }
                 Button("Report a Problem…") { model.reportProblem() }.disabled(model.selected == nil)
             }
         }
@@ -46,6 +50,8 @@ struct HubApp: App {
 enum Links {
     static let project = URL(string: "https://github.com/vakesz/Valve32-MacOS#readme")!
     static let newIssue = URL(string: "https://github.com/vakesz/Valve32-MacOS/issues/new")!
+    static let githubSponsors = URL(string: "https://github.com/sponsors/vakesz")!
+    static let kofi = URL(string: "https://ko-fi.com/vakesz")!
 }
 
 private struct GameCommands: Commands {

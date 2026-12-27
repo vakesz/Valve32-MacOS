@@ -13,6 +13,12 @@ struct SettingsView: View {
                 }
                 .onChange(of: checksForUpdates) { model.checkForUpdate() }
             }
+            Section("Support") {
+                Text("Valve32 is free and open source. If you find it useful, you can support ongoing development and maintenance.")
+                    .font(.callout).foregroundStyle(.secondary)
+                Link("Sponsor on GitHub", destination: Links.githubSponsors)
+                Link("Support on Ko-fi", destination: Links.kofi)
+            }
             Section("About") {
                 LabeledContent("Version", value: HubModel.version)
                 LabeledContent("License", value: "GNU GPL, version 3 or later")

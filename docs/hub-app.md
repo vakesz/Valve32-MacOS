@@ -68,3 +68,5 @@ player's name, home folder, Steam number and passwords are taken out. It is save
 player adds it to an issue.
 
 The hub asks GitHub for the newest release when it opens. This can be turned off in Settings.
+
+Settings and the Help menu link to GitHub Sponsors and Ko-fi, the same pages as `.github/FUNDING.yml`.
