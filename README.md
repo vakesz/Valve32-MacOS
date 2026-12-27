@@ -146,9 +146,12 @@ For Team Fortress 2:
 mac32 run "Team Fortress 2"
 ```
 
-There is also a ready-made Counter-Strike setup with better mouse, network and menu
-settings, and configs for your own server: see
-[configs/cs16](configs/cs16/README.md).
+### Network settings
+
+The first time you start a game that is played online, Mac32 writes network settings made
+for it to `mac32_network.cfg` in the game's folder. After that it leaves the file alone, so
+you can change it. Lines of your own in `autoexec.cfg` or `userconfig.cfg` win. The values
+and the reasons for them are in [docs/internals.md](docs/internals.md#network-settings).
 
 ## Build it yourself
 

@@ -46,9 +46,11 @@ for run in range(args.runs):
     if args.engine:
         env['MAC32_ENGINE'] = str(args.engine.resolve())
     userconfig = Path.home()/'Library/Application Support/Steam/steamapps/common/Half-Life/cstrike/userconfig.cfg'
-    original_userconfig = userconfig.read_bytes()
+    original_userconfig = userconfig.read_bytes() if userconfig.exists() else None
     overrides = ''.join(f'\n{name} "{value}"\n' for name, value in test_cvars.items()).encode()
-    userconfig.write_bytes(original_userconfig + overrides + f'\nfps_override "1"\nfps_max "{args.fps_max}"\nbind SPACE "+jump"\n'.encode())
+    # the keys the helper presses, whatever the player's own are
+    binds = 'bind w "+forward"\nbind s "+back"\nbind r "+reload"\nbind MOUSE1 "+attack"\nbind SPACE "+jump"\n'
+    userconfig.write_bytes((original_userconfig or b'') + overrides + f'\nfps_override "1"\nfps_max "{args.fps_max}"\n{binds}'.encode())
     process = None
     try:
         process = subprocess.Popen([str(root/'bin/mac32'), 'run', '--log', str(log), 'Half-Life',
@@ -154,4 +156,7 @@ for run in range(args.runs):
                 process.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 process.kill(); process.wait()
-        userconfig.write_bytes(original_userconfig)
+        if original_userconfig is None:
+            userconfig.unlink()
+        else:
+            userconfig.write_bytes(original_userconfig)

@@ -507,6 +507,36 @@ Known faults of the games themselves:
 - While a game connects, it writes the start of a demo to `demoheader.dmf` in its
   folder. When a second copy of the game connects before `record`, the demo is broken.
 
+## Network settings
+
+`network_setup` in `bin/mac32` writes `mac32_network.cfg` when it starts a game that has
+none, and adds a line that runs it at the top of `autoexec.cfg`. After that both files belong
+to the player. GoldSrc runs `config.cfg` after `autoexec.cfg`, and `userconfig.cfg` at the end
+of that, so there the line goes into `userconfig.cfg` as well.
+
+| Game | `rate` | `cl_cmdrate`, `cl_updaterate` | Interpolation |
+|---|---|---|---|
+| Counter-Strike 1.6, Condition Zero | 100000 | 102 | `ex_interp 0.01` |
+| Day of Defeat, Team Fortress Classic, Deathmatch Classic, Ricochet | 100000 | 102 | `ex_interp 0.04` |
+| Half-Life, Opposing Force | 100000 | 102 | the game's own 0.1 |
+| Counter-Strike: Source, Team Fortress 2, Day of Defeat: Source, both Source Deathmatches | 200000 | 66 | `cl_interp 0`, `cl_interp_ratio 2` |
+| Left 4 Dead, Left 4 Dead 2 | 100000 | 30 | the same |
+| Portal 2 (co-op) | 100000 | 60 | the same |
+
+- GoldSrc takes a `rate` of at most 100000 and a `cl_updaterate` of at most 102. The server
+  lowers the update rate to its `sv_maxupdaterate`, which is 30 unless its owner raised it.
+- `ex_interp` is how far in the past others are drawn. It has to cover the time between two
+  updates: 0.01 fits the 100 updates that Counter-Strike servers usually send, 0.04 also a
+  server with 30. The engine does not let it go below 1 / `cl_updaterate`. Half-Life and Opposing Force
+  keep 0.1 because their campaigns use the same files.
+- Source servers send at most one update per tick, so the rates are the tick rate: 66, 60 in
+  Portal 2 and 30 in Left 4 Dead. The defaults are 30 commands and 20 updates.
+- In Source the delay is the larger of `cl_interp` and `cl_interp_ratio / cl_updaterate`. With 0
+  and 2 it is two updates, so one lost packet does not show. The default `cl_interp` of 0.1
+  is not saved in `config.cfg`, which is why the file runs at every start.
+- The other games have no network play and get nothing. A game's own server ignores
+  both rates for the local player (`host_limitlocal 0`).
+
 ## Finding problems
 
 | Setting | Effect |
@@ -521,3 +551,21 @@ Known faults of the games themselves:
 
 A crash report shows the last 32 host calls of the thread and the guest's call
 chain. `lldb` works on the host process under Rosetta.
+
+### Measuring Counter-Strike 1.6
+
+Both scripts write results and one CSV file for each run to the output folder. `--engine`
+takes the program to test. Close other copies of the game first, and leave the mouse and
+keyboard alone while one runs.
+
+- **Live play** on a local server, with movement, jumps, reloads and shots:
+  `python3 tools/benchmark-cs16-live.py --output /tmp/cs16-live --seconds 20`. It puts
+  `userconfig.cfg` back afterwards, but the game saves the test's keys (W, S, R, Space, mouse 1) and FPS limit
+  in `config.cfg`: back that up. Add `--cvar host_limitlocal=1` for realistic numbers, since
+  the server otherwise answers a local player every frame.
+- **A demo** from the `cstrike` folder:
+  `python3 tools/benchmark-cs16-replay.py --recording NAME.dem --output /tmp/cs16-demo --offset 10 --seconds 20`.
+  With `--frames FIRST LAST` it is a timedemo over exactly those frames, to compare two
+  builds. Single runs differ by 3 to 5%.
+- An HLTV recording shows a wall until a player is picked. `tools/demo-commands.py` makes a
+  copy of a demo with console commands at chosen frames, which can do that.

@@ -83,6 +83,57 @@ conf_file() { echo "$confdir/$key.conf"; }
 conf_get() { [ -f "$(conf_file)" ] && sed -n "s/^$1=//p" "$(conf_file)" | tail -1; }
 conf_envs() { [ -f "$(conf_file)" ] && sed -n 's/^env=//p' "$(conf_file)"; }
 
+# ---- network settings: written at the first start of a game that is played online ------------
+# What a game gets, one "name value" per line. docs/internals.md says why. $1: launcher:mod
+network_values() {
+	case $1 in
+	hl_osx:cstrike | hl_osx:czero) printf '%s\n' 'rate 100000' 'cl_cmdrate 102' 'cl_updaterate 102' 'ex_interp 0.01' ;;
+	hl_osx:dod | hl_osx:tfc | hl_osx:dmc | hl_osx:ricochet)
+		printf '%s\n' 'rate 100000' 'cl_cmdrate 102' 'cl_updaterate 102' 'ex_interp 0.04' ;;
+	hl_osx:valve | hl_osx:gearbox) printf '%s\n' 'rate 100000' 'cl_cmdrate 102' 'cl_updaterate 102' ;;
+	*:cstrike | *:tf | *:dod | *:hl2mp | *:hl1mp)
+		printf '%s\n' 'rate 200000' 'cl_cmdrate 66' 'cl_updaterate 66' 'cl_interp 0' 'cl_interp_ratio 2' ;;
+	*:left4dead | *:left4dead2)
+		printf '%s\n' 'rate 100000' 'cl_cmdrate 30' 'cl_updaterate 30' 'cl_interp 0' 'cl_interp_ratio 2' ;;
+	*:portal2) printf '%s\n' 'rate 100000' 'cl_cmdrate 60' 'cl_updaterate 60' 'cl_interp 0' 'cl_interp_ratio 2' ;;
+	esac
+}
+# $1: launcher, $2: mod. The file stays as it is from then on, so the player can change or empty it.
+network_setup() {
+	local values cfg file hook old text name value hooks=(autoexec.cfg)
+	values=$(network_values "$1:$2")
+	[ -n "$values" ] || return 0
+	cfg="$path/$2"
+	if [ "$1" = hl_osx ]; then
+		# GoldSrc runs config.cfg after autoexec.cfg, and userconfig.cfg at the end of that. Before
+		# the first config.cfg is saved, only autoexec.cfg runs.
+		hooks+=(userconfig.cfg)
+	else
+		cfg="$cfg/cfg"
+	fi
+	file="$cfg/mac32_network.cfg"
+	[ -e "$file" ] && return 0
+	mkdir -p "$cfg" || return 0
+	for hook in "${hooks[@]}"; do
+		old="$cfg/$hook"
+		[ "$1" = hl_osx ] && [ ! -e "$old" ] && old="$path/valve/$hook"	# what ran until now
+		text=''
+		[ -e "$old" ] && text=$(cat "$old")
+		# first, so that the player's own lines win
+		case $text in
+		*mac32_network.cfg*) ;;
+		*) text="exec mac32_network.cfg${text:+$'\n'}$text" ;;
+		esac
+		printf '%s\n' "$text" > "$cfg/$hook" || return 0
+	done
+	{
+		echo "// Network settings for this game, written by Mac32 at its first start."
+		echo "// Change them here: this file runs at every start and is not written again."
+		while read -r name value; do echo "$name \"$value\""; done <<< "$values"
+	} > "$file" && echo "mac32: wrote network settings to $file" >&2
+	return 0
+}
+
 # ---- run --------------------------------------------------------------------------------
 cmd_run() {
 	local log='' verbose='' trace=''
@@ -139,6 +190,7 @@ cmd_run() {
 		esac
 		appid=${STEAM_APPID:-$appid}		# STEAM_APPID=<id> by hand
 		[ -n "$appid" ] && export SteamAppId=$appid SteamGameId=$appid
+		network_setup "$(basename "$exe")" "${mod:-valve}"
 		pgrep -x steam_osx >/dev/null || echo "mac32: Steam is not running; the game will refuse to start" >&2
 		;;
 	esac
