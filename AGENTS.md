@@ -5,7 +5,7 @@
 - Deliver faithful CS 1.6 gameplay on macOS with consistently below 10 ms frame times, including firefights. Continue improving further. Small reproducible gains count.
 - Preserve gameplay, visuals, effects, input, and networking. Steam server compatibility matters. VAC safety is unproven. Do not bypass anti-cheat.
 - Use zsh, Homebrew for dependencies, and `rg` for searches.
-- Consult Xash3D at `~/projects/references/xash3d-fwgs` before reconstructing engine algorithms from assembly. Record its commit, check licensing, and verify differences against the installed Steam binary.
+- Consult Xash3D (https://github.com/FWGS/xash3d-fwgs, not kept on this Mac: clone it into a temporary folder) before reconstructing engine algorithms from assembly. Record its commit, check licensing, and verify differences against the installed Steam binary.
 
 ## Execute independently
 
@@ -42,6 +42,6 @@
 
 ## Instructions
 
-`docs/internals.md` describes the engine and the patches. Documents say how things are now: update them with the change that makes them wrong, and leave history to git.
+`docs/internals.md` describes the engine and the patches. A new game with online play also needs its values in `network_values` in `bin/mac32` and in the table of "Network settings" there. Documents say how things are now: update them with the change that makes them wrong, and leave history to git.
 
 `AGENTS.md` is canonical. Alternate agent filenames and `docs/optimization-index.md` are symlinks. Edit this file only to update the shared guide.
