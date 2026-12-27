@@ -36,10 +36,12 @@ struct KeyValuesTests {
         #expect(file["A"]?["bare"]?.int("x") == 12)
     }
 
-    @Test(arguments: ["", "\"A\"", "\"A\" {", "\"A\" { \"b\" \"c", "} } {", String(repeating: "\"a\" {", count: 5000)])
+    @Test(arguments: ["", "\"A\"", "\"A\" {", "\"A\" { \"b\" \"c", "} } {"])
     func survivesHalfWrittenFiles(_ text: String) {
         _ = KeyValues(parsing: text)
     }
+
+    @Test func survivesDeepNesting() { _ = KeyValues(parsing: String(repeating: "\"a\" {", count: 5000)) }
 }
 
 struct SteamTests {

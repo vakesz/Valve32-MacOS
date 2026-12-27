@@ -11,7 +11,7 @@ public struct GameSettings: Codable, Equatable, Sendable {
 
     public var display = Display.game
     public var skipsIntro = false
-    /// Steam's friends, chat and guides over the game, opened with Shift+Tab.
+    /// Steam's friends, chat and guides over the game, opened with the key set in Steam.
     public var showsOverlay = false
     /// Typed by the player, as on a command line.
     public var extraArguments = ""

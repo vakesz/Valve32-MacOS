@@ -17,7 +17,8 @@ patches in [games.md](games.md).
 | `arguments` | What the game is always started with |
 | `online`, `network` | Whether it is played online, and which list of network settings it gets |
 | `setup` | Older files it needs: `css-2017` or `older-shaders` |
-| `summary`, `fps`, `note` | What the hub and the README say about it |
+| `summary`, `note` | What the hub says about it. The README has the summary too |
+| `fps` | Its speed, for the README only |
 
 ## Steam
 
@@ -47,7 +48,8 @@ notice about VAC. One game runs at a time.
 
 With the option for Steam's overlay, the engine starts with Steam's `gameoverlayrenderer.dylib` in
 `DYLD_INSERT_LIBRARIES`, as Steam does it. The library is 64-bit like the engine, and draws over the
-frame when the engine shows it. Steam starts the rest of the overlay by itself.
+frame when the engine shows it. Steam starts the rest of the overlay by itself, and tells the library which
+key opens it.
 
 `Valve32 --play <id>` starts a game without the hub's window. The desktop shortcuts, made only
 when asked for in the game's menu, are small apps that do this.
@@ -62,7 +64,7 @@ when asked for in the game's menu, are small apps that do this.
 | Pictures of the games | From Steam's own cache, else from Steam's servers into `~/Library/Caches` |
 
 A problem report is a zip with a summary, the game's log and the newest crash report. The
-player's name, home folder and Steam number are taken out. It is saved on the Mac, and the
+player's name, home folder, Steam number and passwords are taken out. It is saved on the Mac, and the
 player adds it to an issue.
 
 The hub asks GitHub for the newest release when it opens. This can be turned off in Settings.

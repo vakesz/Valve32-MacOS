@@ -92,7 +92,7 @@ Half-Life and the other GoldSrc games also limit themselves to 72 or 100 FPS: ty
 `fps_override 1` and `fps_max 1000` into the console.
 
 **Can I use Steam's overlay?** Yes. Turn on **Steam overlay in the game** in the game's options and
-press Shift+Tab while you play. It is tested with Counter-Strike 1.6 and
+press the overlay key set in Steam (**Settings > In Game**) while you play. It is tested with Counter-Strike 1.6 and
 Counter-Strike: Source.
 
 **Which network settings does it use?** The first time you start an online game, the app writes

@@ -234,7 +234,7 @@ private struct Options: View {
             }
             GridRow {
                 Text("Overlay").foregroundStyle(.secondary)
-                Toggle("Steam overlay in the game (Shift+Tab)", isOn: settings.showsOverlay)
+                Toggle("Steam overlay in the game", isOn: settings.showsOverlay)
             }
             GridRow {
                 Text("Arguments").foregroundStyle(.secondary)
@@ -253,7 +253,6 @@ private struct About: View {
     var body: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 10) {
             row("Tested", game.summary)
-            row("Speed", "\(game.fps) FPS on an M1 Pro, V-Sync off")
             if let note = game.note { row("Files", note) }
             if game.online { row("Online", VACNotice.title + ". Valve32 changes the running game in memory.") }
             if model.states[game.id] == .ready, let folder = model.folder(of: game) {
