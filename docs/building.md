@@ -43,4 +43,7 @@ Both scripts are needed once. They fill `.deps/`, or the folders that `LLVM` and
 `v<version>` with the zip and its SHA-256. A push to `main` whose version is already published
 releases nothing. The hub compares its version with the newest release.
 
-Started by hand, the workflow only builds. The zip is then kept with the run for a week.
+`make dist` makes the same files in `build/dist`: the zip, its SHA-256 and `INSTALL.md`, which is also
+the text of the release's page (`scripts/release-notes.sh`).
+
+For pull requests, and when started by hand, the workflow only builds. The zip is then kept with the run for a week.

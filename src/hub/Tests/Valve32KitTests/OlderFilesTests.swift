@@ -127,6 +127,8 @@ struct ReportTests {
     @Test func hidesPasswords() {
         #expect(ProblemReport.redact(#"+password abc +map x "rcon_password" "a b" +sv_setsteamaccount 12AB -novid"#)
             == #"+password <hidden> +map x "rcon_password" <hidden> +sv_setsteamaccount <hidden> -novid"#)
+        let typed = GameSettings(extraArguments: #"+password "my long secret" -x"#)
+        #expect(ProblemReport.redact(ProblemReport.line(typed.arguments)) == "+password <hidden> -x")
     }
 
     @Test func comparesVersions() throws {

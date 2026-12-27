@@ -12,7 +12,7 @@ help:
 	@echo 'make app       Build and sign build/Valve32.app, with the engine inside'
 	@echo 'make cli       Build the developer command build/valve32'
 	@echo 'make install   Put the app into /Applications'
-	@echo 'make dist      Zip the app for a release'
+	@echo 'make dist      Zip the app for a release, with how to install it'
 	@echo 'make check     Run the checks that need no game (what CI runs)'
 	@echo 'make selftest  Check the built engine, with its OpenGL code'
 	@echo 'make parity    Compare the faster code with the installed Half-Life games'
@@ -101,6 +101,8 @@ dist: app
 	mkdir -p $(BUILD)/dist
 	ditto -c -k --norsrc --noextattr --noqtn --keepParent "$(APP)" $(BUILD)/dist/$(ZIP)
 	cd $(BUILD)/dist && shasum -a 256 $(ZIP) > $(ZIP).sha256
+	scripts/release-notes.sh "$(VERSION)" > $(BUILD)/dist/INSTALL.md
+	@cat $(BUILD)/dist/INSTALL.md
 
 # ---- checks ----------------------------------------------------------------------------------
 check: check-scripts check-swift
