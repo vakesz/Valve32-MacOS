@@ -244,6 +244,14 @@ struct start { g32 fn, arg, rec; uint32_t stack; dispatch_semaphore_t go; };
 // threads made by pthread_create_suspended_np wait here until thread_resume
 static pthread_mutex_t susp_lock = PTHREAD_MUTEX_INITIALIZER;
 static struct { mach_port_t port; dispatch_semaphore_t go; } suspended[64];
+// threads that stopped themselves, and how often each is suspended (under susp_lock)
+static struct { mach_port_t port; int count; } stopped[64];
+static pthread_cond_t stopped_changed = PTHREAD_COND_INITIALIZER;
+static int find_stopped(mach_port_t port)
+{
+	for (int i = 0; i < 64; i++) if (stopped[i].port == port && stopped[i].count) return i;
+	return -1;
+}
 
 static void *thread_main(void *p)
 {
@@ -297,8 +305,38 @@ static void t_thread_resume(uint32_t *args, struct hres *r)
 			RET(0);
 			return;
 		}
+	const int slot = find_stopped(A(0));
+	if (slot >= 0 && !--stopped[slot].count) pthread_cond_broadcast(&stopped_changed);
 	pthread_mutex_unlock(&susp_lock);
-	RET(thread_resume(A(0)));
+	RET(slot >= 0 ? 0 : thread_resume(A(0)));
+}
+// The worker threads of Left 4 Dead stop themselves, and the main thread then suspends and
+// resumes each once more, to see that it has. Now and then Rosetta never returns from
+// suspending a thread that is just stopping itself. So such a thread waits here instead, and
+// only one that keeps running is suspended by the system.
+static void t_thread_suspend(uint32_t *args, struct hres *r)
+{
+	const mach_port_t port = A(0);
+	int slot = -1, kr = 0;
+	pthread_mutex_lock(&susp_lock);
+	if (port == pthread_mach_thread_np(pthread_self())) {
+		for (int i = 0; i < 64 && slot < 0; i++) if (!stopped[i].port) slot = i;
+		if (slot < 0) { pthread_mutex_unlock(&susp_lock); RET(thread_suspend(port)); return; }
+		stopped[slot].port = port;
+		stopped[slot].count = 1;
+		pthread_cond_broadcast(&stopped_changed);
+		while (stopped[slot].count) pthread_cond_wait(&stopped_changed, &susp_lock);
+		stopped[slot].port = 0;
+	} else {
+		struct timespec until;
+		clock_gettime(CLOCK_REALTIME, &until);
+		if ((until.tv_nsec += 50000000) >= 1000000000) { until.tv_nsec -= 1000000000; until.tv_sec++; }
+		while ((slot = find_stopped(port)) < 0 && !pthread_cond_timedwait(&stopped_changed, &susp_lock, &until));
+		if (slot >= 0) stopped[slot].count++;
+		else kr = thread_suspend(port);
+	}
+	pthread_mutex_unlock(&susp_lock);
+	RET(kr);
 }
 static void t_thread_policy_set(uint32_t *args, struct hres *r) { (void)args; RET(0); }	// scheduling hints: ignored
 
@@ -485,7 +523,7 @@ static struct hfn pth[] = {
 	R("_pthread_attr_setschedparam", t_attr_noop), R("_pthread_attr_setschedpolicy", t_attr_noop),
 	R("_pthread_attr_setscope", t_attr_noop), R("_pthread_attr_setinheritsched", t_attr_noop),
 	R("_pthread_create", t_create), R("_pthread_create_suspended_np", t_create_suspended),
-	R("_thread_resume", t_thread_resume), R("_thread_policy_set", t_thread_policy_set), R("_pthread_join", t_join), R("_pthread_detach", t_detach),
+	R("_thread_resume", t_thread_resume), R("_thread_suspend", t_thread_suspend), R("_thread_policy_set", t_thread_policy_set), R("_pthread_join", t_join), R("_pthread_detach", t_detach),
 	R("_pthread_self", t_self), R("_pthread_equal", t_equal), R("_pthread_kill", t_kill),
 	R("_pthread_getschedparam", t_getschedparam), R("_pthread_setschedparam", t_setschedparam),
 	R("_pthread_mach_thread_np", t_mach_thread_np), R("_pthread_setname_np", t_setname_np),

@@ -723,6 +723,13 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 	    (!strcmp(selname, "makeKeyAndOrderFront:") && [target isKindOfClass:[NSWindow class]] &&
 	     [(NSWindow *)target isKeyWindow] && [(NSWindow *)target isVisible])))
 		return;
+	// Portal 2 and Left 4 Dead 2 also say at every frame whether the window hides with
+	// the program. They do that while drawing, and the main thread, which has to do
+	// it, may be busy for the rest of the frame.
+	if ([target isKindOfClass:[NSWindow class]] &&
+	    ((!strcmp(selname, "setHidesOnDeactivate:") && [(NSWindow *)target hidesOnDeactivate] == ((*ga & 0xff) != 0)) ||
+	     (!strcmp(selname, "setLevel:") && [(NSWindow *)target level] == (int32_t)*ga)))
+		return;
 	// A quiet test run opens its window behind all others and never takes the
 	// keyboard, but tells the game it did: a game in the background may sleep.
 	if (quiet && target == NSApp && !strcmp(selname, "activateIgnoringOtherApps:")) return;
