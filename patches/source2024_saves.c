@@ -1,4 +1,4 @@
-// Source engine, Nov 2024 Mac builds (Half-Life 2, its episodes, Lost Coast, Portal):
+// Source engine, Nov 2024 Mac builds (Half-Life 2, its episodes, Lost Coast, Half-Life: Source, Portal):
 // saving a game without a pause.
 //
 // The campaign saves by itself at every checkpoint, in the middle of play. Most
@@ -323,3 +323,5 @@ SAVES(patch_lostcoast_server_saves, "server.dylib", "324c40f8f7116097b9504c47d91
 SAVES(patch_lostcoast_client_saves, "client.dylib", "7ef48902089012a7dd71b52ab96a452c7afa5972567acd236e7a171f57f58f90", "Lost Coast (Nov 2024 build)", apply_client);
 SAVES(patch_portal_server_saves, "server.dylib", "c3ae2eaf59f3d71ed781bd3a173aa9f62d894252f3fcd02afd75468bd2075571", "Portal (Nov 2024 build)", apply_server);
 SAVES(patch_portal_client_saves, "client.dylib", "7123b779c90e28f02864d4a86fd38b292f2e4fb28bbbf9278e90bf441982c1af", "Portal (Nov 2024 build)", apply_client);
+SAVES(patch_hl1_server_saves, "server.dylib", "ffdbb9c2e4157389491c29d95b9feec0f722c394576082faacf3af7f8c9b9014", "Half-Life: Source (Nov 2024 build)", apply_server);
+SAVES(patch_hl1_client_saves, "client.dylib", "c8643886ce39eafe83bd66878df1e497070ef211634409f6c24e40d82989e78b", "Half-Life: Source (Nov 2024 build)", apply_client);

@@ -301,12 +301,14 @@ neighbors overlap by one pixel.
 
 ## Half-Life 2 and its episodes
 
-- Half-Life 2, Episode One and Two and Lost Coast share one folder and the
-  libraries in `bin/`. The fonts come from `src/srcfont.m`, because this build's
+- Half-Life 2, Episode One and Two, Lost Coast and Half-Life: Source share one folder and
+  the libraries in `bin/`. The fonts come from `src/srcfont.m`, because this build's
   `vguimatsurface.dylib` cannot make any.
-- Lost Coast's own libraries are older than `bin/libtier0.dylib` and have shorter
-  locks, so loading waits forever. `patches/lostcoast_locks.c` gives them locks
-  of the layout they know.
+- The own libraries of Lost Coast and Half-Life: Source are older than
+  `bin/libtier0.dylib` and have shorter locks, so loading waits forever.
+  `patches/source_old_locks.c` gives them locks of the layout they know.
+- In Half-Life: Source `c4a1y` is an unused map of an older format, which the engine
+  refuses. Demos recorded with it do not play back, so it is measured in live fights.
 - Source draws from a thread of its own and maps a vertex or index buffer
   hundreds of times per frame. Asking OpenGL anything waits for Apple's OpenGL
   thread, so `src/gl_special.c` remembers what is bound, how large it is and how

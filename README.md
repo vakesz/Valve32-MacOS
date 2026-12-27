@@ -22,7 +22,7 @@ makes the slowest parts of these games much faster.
 | Half-Life | The whole single-player game | 760 or more |
 | Half-Life: Blue Shift | Every map runs | 505 to 960 |
 | Half-Life: Opposing Force | Every map runs | 765 to 910 |
-| Half-Life: Source | Planned | |
+| Half-Life: Source | Every map runs | 365 to 535 |
 | Half-Life Deathmatch: Source | Planned | |
 | Half-Life 2 | The whole campaign runs | 200 to 560 |
 | Half-Life 2: Episode One, Episode Two | The whole campaign runs | 260 to 560 |
@@ -110,7 +110,8 @@ MOD=hl2 STEAM_APPID=220 mac32 run "Half-Life 2"
 ```
 
 Its other parts are in the same folder. Change both values: `episodic` and `380` for
-Episode One, `ep2` and `420` for Episode Two, `lostcoast` and `340` for Lost Coast.
+Episode One, `ep2` and `420` for Episode Two, `lostcoast` and `340` for Lost Coast, `hl1` and
+`280` for Half-Life: Source.
 
 For Portal:
 

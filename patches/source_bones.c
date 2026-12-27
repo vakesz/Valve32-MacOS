@@ -1,4 +1,4 @@
-// Source engine (Half-Life 2 with its episodes and Lost Coast, Portal,
+// Source engine (Half-Life 2 with its episodes and Lost Coast, Half-Life: Source, Portal,
 // Counter-Strike: Source, Team Fortress 2): the poses of the characters.
 //
 // The game can work out the bones of the models it drew in the last frame on its other
@@ -190,3 +190,7 @@ BONES(patch_lostcoast_bones, "7ef48902089012a7dd71b52ab96a452c7afa5972567acd236e
 BONES(patch_portal_bones, "7123b779c90e28f02864d4a86fd38b292f2e4fb28bbbf9278e90bf441982c1af", "Portal (Nov 2024 build)");
 BONES(patch_css2017_bones, "5576b87a955d57294e4a76f0cb7c395af61a01e20f736d72bf596d3b38b436ff", "Counter-Strike: Source (2017 build)");
 BONES(patch_tf2_bones, "c5f4d7a35c029967b81f4d56edd63f8c744c39657fa14879e85c81083d470e81", "Team Fortress 2");
+BONES(patch_hl1_bones, "c8643886ce39eafe83bd66878df1e497070ef211634409f6c24e40d82989e78b", "Half-Life: Source (Nov 2024 build)");
+BONES(patch_hl2mp_bones, "3a93b2de78d072ec67d46ec8ab8434981ae3a17b3612072401a645c17dda6d74", "Half-Life 2: Deathmatch");
+BONES(patch_dods_bones, "6cd9c87a0190791fc086819b2faf1c5a5375d2ef93bfaf85b8142ded1d1af11d", "Day of Defeat: Source");
+BONES(patch_hl1mp_bones, "273facea53abb860e594ab8525e80375f1061276285723f2c3635dc05063d0b2", "Half-Life Deathmatch: Source");
