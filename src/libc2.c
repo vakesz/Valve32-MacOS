@@ -436,6 +436,11 @@ static int32_t w_TIIncrement(int32_t *p) { return __atomic_add_fetch(p, 1, __ATO
 static int32_t w_TIDecrement(int32_t *p) { return __atomic_sub_fetch(p, 1, __ATOMIC_SEQ_CST); }
 static int32_t w_TIExchange(int32_t *p, int32_t v) { return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST); }
 static int32_t w_TIExchangeAdd(int32_t *p, int32_t v) { return __atomic_fetch_add(p, v, __ATOMIC_SEQ_CST); }
+static int32_t w_TICompareExchange(int32_t *p, int32_t v, int32_t cmp)		// returns what was there
+{
+	__atomic_compare_exchange_n(p, &cmp, v, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+	return cmp;
+}
 static int w_TIAssignIf(int32_t *p, int32_t v, int32_t cmp)
 {
 	return __atomic_compare_exchange_n(p, &cmp, v, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
@@ -504,7 +509,7 @@ static struct hfn libc2[] = {
 	G("_mach_port_deallocate", mach_port_deallocate, "i:uu"),
 	G("_ThreadInterlockedIncrement", w_TIIncrement, "i:p"), G("_ThreadInterlockedDecrement", w_TIDecrement, "i:p"),
 	G("_ThreadInterlockedExchange", w_TIExchange, "i:pi"), G("_ThreadInterlockedExchangeAdd", w_TIExchangeAdd, "i:pi"),
-	G("_ThreadInterlockedExchangePointer", w_TIExchange, "i:pi"),
+	G("_ThreadInterlockedExchangePointer", w_TIExchange, "i:pi"), G("_ThreadInterlockedCompareExchangePointer", w_TICompareExchange, "i:pii"),
 	G("_ThreadInterlockedAssignIf", w_TIAssignIf, "b:pii"), G("_ThreadInterlockedAssignIf64", w_TIAssignIf64, "b:pll"),
 	G("_bcopy", w_bcopy, "v:ppu"), G("_vm_protect", w_vm_protect, "i:uuuui"), G("_msync", w_msync, "i:pui"),
 	G("_arc4random_stir", w_arc4random_stir, "v:"), G("_wmemchr", w_wmemchr, "u:puu"),
