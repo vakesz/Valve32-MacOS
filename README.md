@@ -1,194 +1,149 @@
-# mac32
+# Valve32
 
-Play the original 32-bit Mac versions of **Counter-Strike**, **Half-Life** and
-**Team Fortress 2** on current macOS, Apple Silicon included.
+**Play Valve's 32-bit Mac games on Apple Silicon.** One free app installs and starts
+Counter-Strike, Half-Life, Portal, Team Fortress 2 and other games whose Mac versions stopped
+working when macOS dropped 32-bit programs. It runs the original Mac versions, and makes their
+slowest parts much faster.
 
-macOS stopped running 32-bit apps with Catalina in 2019. mac32 runs them again, and
-makes the slowest parts of these games much faster.
+**Download:** [latest release](https://github.com/vakesz/Valve32-MacOS/releases/latest)
 
-![A match on de_nuke, played back at 645 FPS](docs/images/cs16-nuke.jpg)
+<img src="docs/images/hub.png" alt="Valve32 with the list of games on the left and Counter-Strike 1.6 selected, ready to play" width="900">
 
-## Supported games
+> [!WARNING]
+> **Play on VAC servers at your own risk.** Valve32 changes the running game's code in memory. It
+> does not change the game's files, and it does not hide anything from anti-cheat or change it. VAC
+> may still treat this as tampering, and a VAC ban is permanent. Nobody has shown that it is safe.
 
-| Game | State | FPS on an M1 Pro |
+This is an independent project, not made or endorsed by Valve or Apple. It includes no games:
+they come from Steam, which checks that you own them.
+
+## What you need
+
+- A Mac with macOS 15 or newer. It is tested on an M1 Pro with macOS 27. The app also contains
+  code for Intel Macs, which is not tested.
+- [Steam](https://store.steampowered.com/about/), and the games in your library.
+- Rosetta 2, on Apple Silicon. If it is missing, the app offers to install it.
+
+## Quick start
+
+1. **Download** `Valve32-<version>.app.zip` from the
+   [latest release](https://github.com/vakesz/Valve32-MacOS/releases/latest) and unzip it.
+2. **Move** **Valve32.app** to your **Applications** folder.
+3. **Open it.** macOS blocks it the first time, because it is not notarized by Apple: choose
+   **Open Anyway** in **System Settings > Privacy & Security**.
+4. **Pick a game** and click **Install**. Steam downloads it in the background; the app shows how far
+   it is. If Steam is not running, the app starts it.
+5. **Play.**
+
+## Games
+
+<!-- games: made by scripts/check-games.py --write -->
+| Game | Tested | FPS on an M1 Pro |
 |---|---|---|
 | Counter-Strike 1.6 | Plays online and on your own server | 650 to 960 |
 | Counter-Strike: Condition Zero | Every map starts, plays on your own server | 670 |
 | Counter-Strike: Condition Zero Deleted Scenes | Every map runs | 385 to 825 |
-| Counter-Strike: Source | Plays, needs an [older set of files](docs/internals.md#counter-strike-source) | 85 to 140 |
+| Counter-Strike: Source \* | Plays online and on your own server | 85 to 140 |
 | Day of Defeat | Every map starts, plays on your own server | 740 |
-| Day of Defeat: Source | Every map runs on your own server, needs [older shader files](docs/internals.md#the-source-multiplayer-games) | 115 to 135 |
+| Day of Defeat: Source \* | Every map runs on your own server | 115 to 135 |
 | Deathmatch Classic | Every map starts, plays on your own server | 1235 |
 | Half-Life | The whole single-player game | 760 or more |
 | Half-Life: Blue Shift | Every map runs | 505 to 960 |
 | Half-Life: Opposing Force | Every map runs | 765 to 910 |
 | Half-Life: Source | Every map runs | 365 to 535 |
-| Half-Life Deathmatch: Source | Every map runs on your own server, needs [older shader files](docs/internals.md#the-source-multiplayer-games) | 260 to 405 |
+| Half-Life Deathmatch: Source \* | Every map runs on your own server | 260 to 405 |
 | Half-Life 2 | The whole campaign runs | 200 to 560 |
-| Half-Life 2: Episode One, Episode Two | The whole campaign runs | 260 to 560 |
+| Half-Life 2: Episode One | The whole campaign runs | 260 to 560 |
+| Half-Life 2: Episode Two | The whole campaign runs | 260 to 560 |
 | Half-Life 2: Lost Coast | Runs | 355 |
-| Half-Life 2: Deathmatch | Every map runs on your own server, needs [older shader files](docs/internals.md#the-source-multiplayer-games) | 225 to 295 |
+| Half-Life 2: Deathmatch \* | Every map runs on your own server | 225 to 295 |
 | Left 4 Dead | Every map runs, joining other servers is not tested | 110 to 275 |
 | Left 4 Dead 2 | Every map runs, joining other servers is not tested | 70 to 270 |
 | Portal | The whole game runs | 305 to 485 |
 | Portal 2 | Every map runs, co-op in replays only | 110 to 280 |
 | Ricochet | Every map starts, plays on your own server | 1405 |
 | Team Fortress Classic | Every map starts, plays on your own server | 1150 |
-| Team Fortress 2 | Plays, needs [older shader files](docs/internals.md#team-fortress-2) | 85 to 105 |
+| Team Fortress 2 \* | Plays online and on your own server | 85 to 105 |
+<!-- /games -->
 
-Other 32-bit Mac games may start too, but are not tested.
+\* Needs older files than those Steam installs. The app fetches them from Steam when you
+click **Get Older Files**: 4.3 GB, once for all of these games.
 
-Measured with V-Sync off, in a window: 1024x768 for the games in Steam's
-`Half-Life` folder (see [Play](#play)), 1280x720 for the others.
+Measured with V-Sync off, in a window: 1024x768 for the games made with GoldSrc (Counter-Strike 1.6,
+Half-Life and the like), 1280x720 for those made with Source. Game controllers and voice chat are not
+tested.
 
-Game controllers and voice chat input are not tested yet.
+![A match on de_nuke in Counter-Strike 1.6, played back at 645 FPS](docs/images/cs16-nuke.jpg)
 
-## Read this before playing on VAC servers
+## What the app does
 
-mac32 changes the running game's code in memory. It does not change the game's files,
-and it does not hide anything from anti-cheat or change it. VAC may still treat this
-as tampering, and a VAC ban is permanent. Nobody has shown that it is safe, so play on
-VAC servers at your own risk.
+- **Installs and removes** games through Steam, without its dialogs and extra icons.
+- **Shows** whether Steam is running and signed in, what is installed and how far a download is.
+- **Options for each game:** full screen or a window size, no intro video, Steam's overlay, and
+  arguments of your own.
+- **Shortcuts:** the menu with the three dots makes one for the desktop, if you want it.
+- **Problem reports:** a zip with the game's log, without your name and Steam number.
+- **Updates:** it tells you when a new version is out. You can turn that off in Settings.
 
-## Install
+## Common questions
 
-You need:
+**How do I get more FPS?** Turn V-Sync off in the game's video settings. Counter-Strike 1.6,
+Half-Life and the other GoldSrc games also limit themselves to 72 or 100 FPS: type
+`fps_override 1` and `fps_max 1000` into the console.
 
-- a Mac with macOS 15 or newer (tested on macOS 27 only)
-- Rosetta 2, on Apple Silicon: `softwareupdate --install-rosetta`
-- Steam, with the game installed
+**Can I use Steam's overlay?** Yes. Turn on **Steam overlay in the game** in the game's options and
+press Shift+Tab while you play. It is tested with Counter-Strike 1.6 and
+Counter-Strike: Source.
 
-Then:
+**Which network settings does it use?** The first time you start an online game, the app writes
+settings made for it to `valve32_network.cfg` in the game's folder. After that the file is yours, and
+lines in your own `autoexec.cfg` or `userconfig.cfg` win. The values and reasons are in
+[docs/games.md](docs/games.md#network-settings).
 
-1. Download the zip of the [latest build](https://github.com/vakesz/mac32/releases/tag/latest)
-   and unzip it.
-2. Move `Mac32.app` to Applications.
-3. Open it. macOS blocks it the first time, because it is not notarized by Apple:
-   choose **Open Anyway** in System Settings > Privacy & Security.
-4. Put the `mac32` command on your PATH:
+**Counter-Strike: Source says my version is old.** Its servers were updated. Choose **Update Version
+Number** in the game's menu.
 
-   ```bash
-   sudo mkdir -p /usr/local/bin
-   sudo ln -sf /Applications/Mac32.app/Contents/Resources/mac32 /usr/local/bin/mac32
-   ```
+**Something went wrong.** Choose **Game > Report a Problem…**. The app saves the report, shows it in
+Finder and opens an issue form, where you add it.
 
-## Play
-
-Start Steam and log in. Then, for Counter-Strike 1.6:
-
-```bash
-MOD=cstrike mac32 run Half-Life
-```
-
-For Half-Life:
-
-```bash
-MOD=valve mac32 run Half-Life
-```
-
-Ten games are in Steam's `Half-Life` folder, which is why the name is the same. For the
-others, change the value of `MOD`:
-
-| Game | `MOD` |
-|---|---|
-| Counter-Strike: Condition Zero | `czero` |
-| Counter-Strike: Condition Zero Deleted Scenes | `czeror` |
-| Day of Defeat | `dod` |
-| Deathmatch Classic | `dmc` |
-| Half-Life: Blue Shift | `bshift` |
-| Half-Life: Opposing Force | `gearbox` |
-| Ricochet | `ricochet` |
-| Team Fortress Classic | `tfc` |
-
-These games limit themselves to 72 or 100 FPS. To go higher, type `fps_override 1` and
-`fps_max 1000` into the console, and turn V-Sync off in the video settings.
-
-For Half-Life 2:
-
-```bash
-MOD=hl2 STEAM_APPID=220 mac32 run "Half-Life 2"
-```
-
-Its other parts are in the same folder. Change both values: `episodic` and `380` for
-Episode One, `ep2` and `420` for Episode Two, `lostcoast` and `340` for Lost Coast, `hl1` and
-`280` for Half-Life: Source.
-
-For Portal:
-
-```bash
-MOD=portal STEAM_APPID=400 mac32 run Portal
-```
-
-For Portal 2:
-
-```bash
-MOD=portal2 STEAM_APPID=620 mac32 run "Portal 2"
-```
-
-For Left 4 Dead and Left 4 Dead 2:
-
-```bash
-mac32 run "left 4 dead"
-mac32 run "Left 4 Dead 2"
-```
-
-For the multiplayer games made with Source:
-
-```bash
-MOD=hl2mp STEAM_APPID=320 mac32 run "Half-Life 2 Deathmatch"
-MOD=dod STEAM_APPID=300 mac32 run "Day of Defeat Source"
-MOD=hl1mp STEAM_APPID=360 mac32 run "Half-Life 1 Source Deathmatch"
-```
-
-For Team Fortress 2:
-
-```bash
-mac32 run "Team Fortress 2"
-```
-
-### Network settings
-
-The first time you start a game that is played online, Mac32 writes network settings made
-for it to `mac32_network.cfg` in the game's folder. After that it leaves the file alone, so
-you can change it. Lines of your own in `autoexec.cfg` or `userconfig.cfg` win. The values
-and the reasons for them are in [docs/internals.md](docs/internals.md#network-settings).
-
-## Build it yourself
-
-With the Xcode command line tools installed:
-
-```bash
-git clone https://github.com/vakesz/mac32.git
-cd mac32
-tools/get-llvm.sh     # sources of the C++ runtime
-tools/get-ld64.sh     # a linker that still knows 32-bit code
-make
-bin/mac32 selftest gl
-```
-
-This makes `Mac32.app` in the same folder.
+**How do I remove it?** Move Valve32.app to the Trash. Its options are in
+`~/Library/Application Support/Valve32` and its logs in `~/Library/Logs/Valve32`. The games stay in Steam.
 
 ## How it works
 
-mac32 loads the 32-bit game into a 64-bit program and runs its code with Rosetta 2.
-When the game calls macOS, mac32 translates the call for today's 64-bit system. For
-games it knows, it also replaces slow code in memory with faster code. Movement, hits
-and network code give exactly the same results as the original.
+Valve32 loads the 32-bit game into a 64-bit program and runs its code with Rosetta 2. When the game
+calls macOS, Valve32 translates the call for today's system. It also replaces slow code in memory with
+faster code. Movement, hits and network code give exactly the same results as the original.
 
-It includes no games and no Apple files, and Steam still checks that you own the game.
+## Development
 
-[docs/internals.md](docs/internals.md) explains the details.
+```sh
+git clone https://github.com/vakesz/Valve32-MacOS.git
+cd Valve32-MacOS
+scripts/get-llvm.sh && scripts/get-ld64.sh   # once: the C++ runtime's sources and a 32-bit linker
+make app                                     # build/Valve32.app
+make check
+```
 
-## Credits and license
+| Folder | Holds |
+|---|---|
+| `src/hub` | The app, its library and the developer command |
+| `src/engine` | The program that runs 32-bit code |
+| `src/patches` | Faster and corrected code for single games |
+| `src/guest` | 32-bit libraries the games use |
+| `config` | The list of games, and shader lists |
+| `tests`, `tools`, `scripts` | Parity tests, generators and benchmarks, build steps |
 
-mac32 was made by Boris Khesin ([original project](https://github.com/Shagulka/mac32)),
-with [Claude](https://claude.com/claude-code) (Anthropic) as a contributor. This version
-concentrates on Valve's games.
+More in [building](docs/building.md), [the engine](docs/engine.md), [the games](docs/games.md),
+[the app](docs/hub-app.md), [testing](docs/testing.md) and
+[contributing](.github/CONTRIBUTING.md).
 
-Licensed under the [GNU General Public License, version 3 or later](COPYING); see
-[NOTICE](NOTICE). Parts from other projects and their licenses are listed in
-[third_party/README.md](third_party/README.md).
+## License and credits
 
-Counter-Strike, Half-Life, Team Fortress and Steam are trademarks of Valve Corporation; Mac and
-macOS are trademarks of Apple Inc. This project is not made or endorsed by
-either.
+Valve32 is based on [mac32](https://github.com/Shagulka/mac32) by Boris Khesin, and
+[Claude](https://claude.com/claude-code) (Anthropic) contributed to it. It is licensed under the
+[GNU General Public License, version 3 or later](LICENSE); see [NOTICE](NOTICE). Parts from other
+projects and their licenses are listed in [third_party/README.md](third_party/README.md).
+
+Counter-Strike, Half-Life, Left 4 Dead, Portal, Team Fortress and Steam are trademarks of Valve
+Corporation. Mac and macOS are trademarks of Apple Inc.

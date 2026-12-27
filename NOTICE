@@ -1,5 +1,7 @@
-mac32 - run 32-bit Intel Mac programs on modern macOS
-Copyright (C) 2026 Boris Khesin
+Valve32 - play Valve's 32-bit Mac games on current macOS
+Copyright (C) 2026 Boris Khesin and the Valve32 contributors
+
+Valve32 is based on mac32 by Boris Khesin (https://github.com/Shagulka/mac32).
 
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
@@ -11,6 +13,7 @@ ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License along with
-this program (COPYING). If not, see <https://www.gnu.org/licenses/>.
+this program (LICENSE). If not, see <https://www.gnu.org/licenses/>.
 
-Third-party parts and their licenses are listed in third_party/README.md.
+Third-party parts and their licenses are listed in third_party/README.md, in
+the app THIRD-PARTY.md.
