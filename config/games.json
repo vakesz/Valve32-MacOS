@@ -1,0 +1,367 @@
+{
+  "olderFiles": {
+    "appID": 240,
+    "programs": {
+      "depot": 232332,
+      "manifest": "4950872510606585468",
+      "bytes": 65000000
+    },
+    "data": {
+      "depot": 241,
+      "manifest": "6310444888016651523",
+      "bytes": 4750000000
+    }
+  },
+  "network": {
+    "goldsrc-counter-strike": [
+      "rate 100000",
+      "cl_cmdrate 102",
+      "cl_updaterate 102",
+      "ex_interp 0.01"
+    ],
+    "goldsrc": [
+      "rate 100000",
+      "cl_cmdrate 102",
+      "cl_updaterate 102",
+      "ex_interp 0.04"
+    ],
+    "goldsrc-campaign": [
+      "rate 100000",
+      "cl_cmdrate 102",
+      "cl_updaterate 102"
+    ],
+    "source-66": [
+      "rate 200000",
+      "cl_cmdrate 66",
+      "cl_updaterate 66",
+      "cl_interp 0",
+      "cl_interp_ratio 2"
+    ],
+    "source-60": [
+      "rate 100000",
+      "cl_cmdrate 60",
+      "cl_updaterate 60",
+      "cl_interp 0",
+      "cl_interp_ratio 2"
+    ],
+    "source-30": [
+      "rate 100000",
+      "cl_cmdrate 30",
+      "cl_updaterate 30",
+      "cl_interp 0",
+      "cl_interp_ratio 2"
+    ]
+  },
+  "games": [
+    {
+      "id": "cs16",
+      "name": "Counter-Strike 1.6",
+      "appID": 10,
+      "engine": "goldsrc",
+      "folder": "Half-Life",
+      "mod": "cstrike",
+      "summary": "Plays online and on your own server",
+      "fps": "650 to 960",
+      "online": true,
+      "network": "goldsrc-counter-strike"
+    },
+    {
+      "id": "czero",
+      "name": "Counter-Strike: Condition Zero",
+      "appID": 80,
+      "engine": "goldsrc",
+      "folder": "Half-Life",
+      "mod": "czero",
+      "summary": "Every map starts, plays on your own server",
+      "fps": "670",
+      "online": true,
+      "network": "goldsrc-counter-strike"
+    },
+    {
+      "id": "czeror",
+      "name": "Counter-Strike: Condition Zero Deleted Scenes",
+      "appID": 100,
+      "engine": "goldsrc",
+      "folder": "Half-Life",
+      "mod": "czeror",
+      "summary": "Every map runs",
+      "fps": "385 to 825",
+      "online": false
+    },
+    {
+      "id": "css",
+      "name": "Counter-Strike: Source",
+      "appID": 240,
+      "engine": "source",
+      "folder": "Counter-Strike Source Mac",
+      "mod": "cstrike",
+      "summary": "Plays online and on your own server",
+      "fps": "85 to 140",
+      "online": true,
+      "network": "source-66",
+      "arguments": [
+        "-steam",
+        "+host_thread_mode",
+        "2"
+      ],
+      "setup": "css-2017",
+      "note": "The version Steam installs does not run on any Mac. Valve32 also downloads a matching older set from Steam and keeps it in a folder of its own."
+    },
+    {
+      "id": "dod",
+      "name": "Day of Defeat",
+      "appID": 30,
+      "engine": "goldsrc",
+      "folder": "Half-Life",
+      "mod": "dod",
+      "summary": "Every map starts, plays on your own server",
+      "fps": "740",
+      "online": true,
+      "network": "goldsrc"
+    },
+    {
+      "id": "dods",
+      "name": "Day of Defeat: Source",
+      "appID": 300,
+      "engine": "source",
+      "folder": "Day of Defeat Source",
+      "mod": "dod",
+      "summary": "Every map runs on your own server",
+      "fps": "115 to 135",
+      "online": true,
+      "network": "source-66",
+      "arguments": [
+        "+host_thread_mode",
+        "2"
+      ],
+      "setup": "older-shaders"
+    },
+    {
+      "id": "dmc",
+      "name": "Deathmatch Classic",
+      "appID": 40,
+      "engine": "goldsrc",
+      "folder": "Half-Life",
+      "mod": "dmc",
+      "summary": "Every map starts, plays on your own server",
+      "fps": "1235",
+      "online": true,
+      "network": "goldsrc"
+    },
+    {
+      "id": "hl",
+      "name": "Half-Life",
+      "appID": 70,
+      "engine": "goldsrc",
+      "folder": "Half-Life",
+      "mod": "valve",
+      "summary": "The whole single-player game",
+      "fps": "760 or more",
+      "online": true,
+      "network": "goldsrc-campaign"
+    },
+    {
+      "id": "bshift",
+      "name": "Half-Life: Blue Shift",
+      "appID": 130,
+      "engine": "goldsrc",
+      "folder": "Half-Life",
+      "mod": "bshift",
+      "summary": "Every map runs",
+      "fps": "505 to 960",
+      "online": false
+    },
+    {
+      "id": "opfor",
+      "name": "Half-Life: Opposing Force",
+      "appID": 50,
+      "engine": "goldsrc",
+      "folder": "Half-Life",
+      "mod": "gearbox",
+      "summary": "Every map runs",
+      "fps": "765 to 910",
+      "online": true,
+      "network": "goldsrc-campaign"
+    },
+    {
+      "id": "hls",
+      "name": "Half-Life: Source",
+      "appID": 280,
+      "engine": "source",
+      "folder": "Half-Life 2",
+      "mod": "hl1",
+      "summary": "Every map runs",
+      "fps": "365 to 535",
+      "online": false
+    },
+    {
+      "id": "hldms",
+      "name": "Half-Life Deathmatch: Source",
+      "appID": 360,
+      "engine": "source",
+      "folder": "Half-Life 1 Source Deathmatch",
+      "mod": "hl1mp",
+      "summary": "Every map runs on your own server",
+      "fps": "260 to 405",
+      "online": true,
+      "network": "source-66",
+      "arguments": [
+        "+host_thread_mode",
+        "2"
+      ],
+      "setup": "older-shaders"
+    },
+    {
+      "id": "hl2",
+      "name": "Half-Life 2",
+      "appID": 220,
+      "engine": "source",
+      "folder": "Half-Life 2",
+      "mod": "hl2",
+      "summary": "The whole campaign runs",
+      "fps": "200 to 560",
+      "online": false
+    },
+    {
+      "id": "ep1",
+      "name": "Half-Life 2: Episode One",
+      "appID": 380,
+      "engine": "source",
+      "folder": "Half-Life 2",
+      "mod": "episodic",
+      "summary": "The whole campaign runs",
+      "fps": "260 to 560",
+      "online": false
+    },
+    {
+      "id": "ep2",
+      "name": "Half-Life 2: Episode Two",
+      "appID": 420,
+      "engine": "source",
+      "folder": "Half-Life 2",
+      "mod": "ep2",
+      "summary": "The whole campaign runs",
+      "fps": "260 to 560",
+      "online": false
+    },
+    {
+      "id": "lostcoast",
+      "name": "Half-Life 2: Lost Coast",
+      "appID": 340,
+      "engine": "source",
+      "folder": "Half-Life 2",
+      "mod": "lostcoast",
+      "summary": "Runs",
+      "fps": "355",
+      "online": false
+    },
+    {
+      "id": "hl2dm",
+      "name": "Half-Life 2: Deathmatch",
+      "appID": 320,
+      "engine": "source",
+      "folder": "Half-Life 2 Deathmatch",
+      "mod": "hl2mp",
+      "summary": "Every map runs on your own server",
+      "fps": "225 to 295",
+      "online": true,
+      "network": "source-66",
+      "arguments": [
+        "+host_thread_mode",
+        "2"
+      ],
+      "setup": "older-shaders"
+    },
+    {
+      "id": "l4d",
+      "name": "Left 4 Dead",
+      "appID": 500,
+      "engine": "source",
+      "folder": "left 4 dead",
+      "mod": "left4dead",
+      "summary": "Every map runs, joining other servers is not tested",
+      "fps": "110 to 275",
+      "online": true,
+      "network": "source-30"
+    },
+    {
+      "id": "l4d2",
+      "name": "Left 4 Dead 2",
+      "appID": 550,
+      "engine": "source",
+      "folder": "Left 4 Dead 2",
+      "mod": "left4dead2",
+      "summary": "Every map runs, joining other servers is not tested",
+      "fps": "70 to 270",
+      "online": true,
+      "network": "source-30",
+      "arguments": [
+        "-steam"
+      ]
+    },
+    {
+      "id": "portal",
+      "name": "Portal",
+      "appID": 400,
+      "engine": "source",
+      "folder": "Portal",
+      "mod": "portal",
+      "summary": "The whole game runs",
+      "fps": "305 to 485",
+      "online": false
+    },
+    {
+      "id": "portal2",
+      "name": "Portal 2",
+      "appID": 620,
+      "engine": "source",
+      "folder": "Portal 2",
+      "mod": "portal2",
+      "summary": "Every map runs, co-op in replays only",
+      "fps": "110 to 280",
+      "online": true,
+      "network": "source-60"
+    },
+    {
+      "id": "ricochet",
+      "name": "Ricochet",
+      "appID": 60,
+      "engine": "goldsrc",
+      "folder": "Half-Life",
+      "mod": "ricochet",
+      "summary": "Every map starts, plays on your own server",
+      "fps": "1405",
+      "online": true,
+      "network": "goldsrc"
+    },
+    {
+      "id": "tfc",
+      "name": "Team Fortress Classic",
+      "appID": 20,
+      "engine": "goldsrc",
+      "folder": "Half-Life",
+      "mod": "tfc",
+      "summary": "Every map starts, plays on your own server",
+      "fps": "1150",
+      "online": true,
+      "network": "goldsrc"
+    },
+    {
+      "id": "tf2",
+      "name": "Team Fortress 2",
+      "appID": 440,
+      "engine": "source",
+      "folder": "Team Fortress 2",
+      "mod": "tf",
+      "summary": "Plays online and on your own server",
+      "fps": "85 to 105",
+      "online": true,
+      "network": "source-66",
+      "arguments": [
+        "+host_thread_mode",
+        "2"
+      ],
+      "setup": "older-shaders"
+    }
+  ]
+}

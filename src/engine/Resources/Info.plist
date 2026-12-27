@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>com.vakesz.valve32.engine</string>
+	<key>CFBundleName</key><string>Valve32 Game</string>
+	<key>CFBundleDisplayName</key><string>Valve32 Game</string>
+	<key>CFBundleExecutable</key><string>valve32-engine</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>LSMinimumSystemVersion</key><string>15.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.games</string>
+	<key>NSHighResolutionCapable</key><false/>
+</dict>
+</plist>
