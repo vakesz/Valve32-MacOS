@@ -353,9 +353,17 @@ neighbors overlap by one pixel.
   Defeat: Source with bots. The `CHECK_PATCHES` build checks it too.
 - On your own server the game runs a tick of the server and then draws, in turn. `mac32 run`
   starts the multiplayer Source games with `+host_thread_mode 2`, an option of the engine that
-  runs both at the same time: Team Fortress 2 with 23 bots then has 161 FPS instead of 124 and
-  a sixth of the frames above 10 ms. `+host_thread_mode 0` switches it off. It changes nothing
-  on other servers.
+  runs both at the same time. `+host_thread_mode 0` switches it off. It changes nothing on
+  other servers and in demos.
+- With that option the engine still waits for the server at the end of the frame that started
+  the tick. With many bots a tick takes longer than a frame, so one frame in each tick took
+  two or three times as long as the others. With `patches/source_server_overlap.c` the server
+  may go on while the next frames are drawn. The main thread waits before the next tick, a
+  command of the console, a change of map or state and the end of the server. The network code
+  is not made for two threads (the packets inside the program come from a list without a
+  lock), so the client reads its packets at the start of the first frame after the server is
+  done. Counter-Strike: Source with 31 bots: 310 FPS instead of 225, 2 frames in 6,000 above
+  10 ms instead of 1 in 14.
 - `patches/source_bones.c` (also for Counter-Strike: Source and Team Fortress 2) works
   out the poses of characters. The game can do the models it drew in the last frame on
   its other threads, before they are needed; the setting for that is hidden and off, and
@@ -368,7 +376,9 @@ neighbors overlap by one pixel.
   every game but the GoldSrc ones, `src/textfix.c` turns a call of the
   math library whose result is stored at once into a jump to the same sum in SSE2.
 - Bullet casings on the floor of Counter-Strike: Source are asked in every frame what they
-  hit, although they do not move. `patches/source_casings.c` leaves that out.
+  hit, although they do not move. The game also takes each out of the map's tree, puts it back
+  and works out its bones again. `patches/source_casings.c` leaves all of that out for those
+  that lie still. The `CHECK_PATCHES` build compares their boxes and bones.
 - Counter-Strike: Source sets the cursor in every frame. `src/objc.m` leaves it at that
   while the cursor and its rectangle stay the same; making the rectangle anew costs
   1.5 ms.
