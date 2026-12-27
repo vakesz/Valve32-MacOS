@@ -206,8 +206,11 @@ static void end_wait(void *p)			// also when the thread is cancelled
 	take(a->m, a->me);
 	a->m->count = a->count;
 }
+extern int main_jobs_waiting;			// src/objc.m
+void do_main_jobs(void);
 static int cond_wait(g32 cond, g32 m, const struct timespec *until)
 {
+	if (__atomic_load_n(&main_jobs_waiting, __ATOMIC_RELAXED) && on_main_thread()) do_main_jobs();
 	struct waiting a = { G2H(cond), host_cond(cond), mutex(m), self(), 0 };
 	int rc;
 	a.w->waiters++;

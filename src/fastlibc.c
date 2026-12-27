@@ -240,11 +240,14 @@ static g32 small_angles(const char *name, g32 host)
 }
 
 // The words of the running thread, found by its stack pointer (src/cpu.c). host answers
-// on a stack Mac32 did not make, and for the first pthread_self of a thread.
+// on a stack Mac32 did not make, and for the first pthread_self of a thread. Portal 2 asks for
+// the current OpenGL context thousands of times per frame and makes the same one current
+// again: src/apple.m keeps it in CONTEXT_WORD, 0 while it is not known.
 static g32 thread_word(const char *name, g32 host)
 {
-	enum { GET, SET, SELF };
-	int which = !strcmp(name, "_pthread_getspecific") ? GET : !strcmp(name, "_pthread_setspecific") ? SET : SELF;
+	enum { GET, SET, SELF, CONTEXT, SET_CONTEXT };
+	int which = !strcmp(name, "_pthread_getspecific") ? GET : !strcmp(name, "_pthread_setspecific") ? SET :
+	            !strcmp(name, "_pthread_self") ? SELF : !strcmp(name, "_CGLGetCurrentContext") ? CONTEXT : SET_CONTEXT;
 	static g32 page;
 	if (!page) page = low_pages(4096, PROT_READ | PROT_WRITE | PROT_EXEC);
 	g32 at = page + 128 * (g32)which, map = cpu_stack_words(), last = GUEST_KEYS - 1;
@@ -256,11 +259,19 @@ static g32 thread_word(const char *name, g32 host)
 		0x74, 0,					// jz miss
 	}, *o = code + 16;
 	memcpy(code + 8, &map, 4);
-	uint8_t *miss[2] = { code + 15, NULL };
+	uint8_t *miss[2] = { code + 15, NULL }, *other = NULL;
 #define PUT(...) do { const uint8_t b[] = { __VA_ARGS__ }; memcpy(o, b, sizeof b); o += sizeof b; } while (0)
 	if (which == SELF) {
 		PUT(0x8b, 0x00, 0x85, 0xc0, 0x74, 0);		// mov (%eax), %eax; test %eax, %eax; jz miss
 		miss[1] = o - 1;
+	} else if (which == CONTEXT) {
+		PUT(0x8b, 0x40, 4 * CONTEXT_WORD, 0x85, 0xc0, 0x74, 0);	// mov CONTEXT_WORD(%eax), %eax; test %eax, %eax; jz miss
+		miss[1] = o - 1;
+	} else if (which == SET_CONTEXT) {
+		PUT(0x8b, 0x40, 4 * CONTEXT_WORD, 0x85, 0xc0, 0x74, 0);
+		miss[1] = o - 1;
+		PUT(0x3b, 0x44, 0x24, 0x04, 0x75, 0, 0x31, 0xc0);	// cmp 4(%esp), %eax; jne miss; xor %eax, %eax
+		other = o - 3;
 	} else {
 		PUT(0x8b, 0x4c, 0x24, 0x04, 0x81, 0xf9);	// mov 4(%esp), %ecx; cmp $last, %ecx
 		memcpy(o, &last, 4), o += 4;
@@ -273,6 +284,7 @@ static g32 thread_word(const char *name, g32 host)
 	}
 	PUT(0xc3);						// ret
 	for (int i = 0; i < 2; i++) *miss[i] = (uint8_t)(o - miss[i] - 1);
+	if (other) *other = (uint8_t)(o - other - 1);
 	if (which == SET) miss[1][4] = (uint8_t)(o - (miss[1] + 4) - 1);
 	PUT(0xe9);						// jmp host
 	g32 rel = host - (at + (g32)(o - code) + 4);
@@ -284,7 +296,8 @@ static g32 thread_word(const char *name, g32 host)
 
 g32 fastlibc_wrap(const char *name, g32 (*stub)(struct hfn *), g32 fallback)
 {
-	if (!strcmp(name, "_pthread_getspecific") || !strcmp(name, "_pthread_setspecific") || !strcmp(name, "_pthread_self"))
+	if (!strcmp(name, "_pthread_getspecific") || !strcmp(name, "_pthread_setspecific") || !strcmp(name, "_pthread_self") ||
+	    !strcmp(name, "_CGLGetCurrentContext") || !strcmp(name, "_CGLSetCurrentContext"))
 		return thread_word(name, fallback);
 	static const struct { const char *name, *code; int nargs, pointer; } either[] = {
 		{ "_malloc", "_malloc", 1, 1 }, { "_free", "_free", 1, 0 },

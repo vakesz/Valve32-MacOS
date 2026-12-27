@@ -47,6 +47,9 @@ the overview.
   from a cache each thread has (`src/lowmem.c`), all without a mode switch. A
   mutex lives in the guest's own object (`struct gmutex` in `src/pthread.c`). The
   host does the waiting and everything unusual.
+- The same block remembers the current OpenGL context (`CONTEXT_WORD`), so
+  `CGLGetCurrentContext` is answered in 32-bit code. Every message to an `NSOpenGLContext`
+  forgets it, since that may change the context.
 - All threads of a program are interactive for macOS, and priorities it sets are only
   remembered (`t_setschedparam` in `src/pthread.c`). Source would give its main thread the
   priority 2 while it reads a file: the highest on Windows, but behind every other program
@@ -113,6 +116,9 @@ the overview.
 
 ### Windows
 
+- Window calls from other threads run on the main thread (`run_on_main` in
+  `src/objc.m`). It may be waiting for the very thread that asks, so `cond_wait` in
+  `src/pthread.c` looks for such work too.
 - `NSApp` exists, with a regular activation policy, before the program runs.
   Carbon's `TransformProcessType` and `SetFrontProcess` are answered through
   AppKit: called for real before `NSApp` exists, they leave the process unable to
@@ -372,6 +378,19 @@ neighbors overlap by one pixel.
   apply. Only its `client.dylib` and `server.dylib` are its own.
 - Demos of speedruns do not play: they are recorded with older builds, whose
   objects have other fields. The player's way and shots can be read from them.
+
+## Portal 2
+
+- A newer engine than the other games (`bin/osx32`), so none of the other Source patches fit it.
+- Valve's Mac build does all drawing on the main thread, although the code for a drawing
+  thread is there. `patches/portal2_threads.c` switches that on, which takes a demo from 123
+  to about 200 FPS. `mat_queue_mode 0` in the console switches it off again.
+- Its launcher sleeps in every frame unless the program itself is active, so quiet mode
+  (`MAC32_QUIET=1`) reports that too.
+- It asks which OpenGL context is current up to 9,500 times a frame. See "Rosetta and the mode
+  switch".
+- Demos of today's builds play: `timedemo` measures them. A co-op map loaded with `map` waits
+  for a second player.
 
 ## Team Fortress 2
 

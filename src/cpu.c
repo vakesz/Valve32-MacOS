@@ -31,8 +31,8 @@ static __thread g32 guest_stack_top;
 static pthread_key_t stack_key;
 
 // The guest's thread values (pthread_getspecific), its pthread_self, its
-// free heap blocks and its errno (SELF_WORD, HEAP_WORD, ERRNO_WORD) lie
-// above each thread's guest stack. guest code finds them by its stack pointer:
+// free heap blocks, its errno and its OpenGL context (SELF_WORD, HEAP_WORD, ERRNO_WORD,
+// CONTEXT_WORD) lie above each thread's guest stack. guest code finds them by its stack pointer:
 // stack_words[esp >> 12] is their address, or 0 on a stack Mac32 did not make.
 static g32 stack_words;
 static __thread g32 thread_words;

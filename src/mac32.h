@@ -79,7 +79,7 @@ static inline int on_main_thread(void)
 	return pthread_main_np();
 #endif
 }
-enum { GUEST_KEYS = 1024, SELF_WORD = 0, HEAP_WORD, ERRNO_WORD, FIRST_KEY };	// thread values a guest program can have; the first are Mac32's own
+enum { GUEST_KEYS = 1024, SELF_WORD = 0, HEAP_WORD, ERRNO_WORD, CONTEXT_WORD, FIRST_KEY };	// thread values a guest program can have; the first are Mac32's own
 g32 cpu_stack_words(void);		// see cpu.c
 uint32_t *cpu_thread_words(void);	// this thread's
 void cpu_clear_words(uint32_t key);	// in every thread

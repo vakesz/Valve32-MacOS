@@ -544,6 +544,39 @@ static int ui_on_main(id target, const char *sel)
 	return 0;
 }
 
+// The main thread may be waiting for the very thread that has something for it: Portal 2's
+// ends a frame by waiting for the drawing one, which sets up the window at the first. So the
+// work is in a list that the main thread also looks at when the program lets it wait
+// (src/pthread.c), not only when it gets back to its event loop.
+struct main_job { void (^work)(void); dispatch_semaphore_t done; struct main_job *next; };
+static struct main_job *main_jobs;
+static pthread_mutex_t main_jobs_lock = PTHREAD_MUTEX_INITIALIZER;
+int main_jobs_waiting;
+void do_main_jobs(void)
+{
+	for (;;) {
+		pthread_mutex_lock(&main_jobs_lock);
+		struct main_job *j = main_jobs;
+		if (j) main_jobs = j->next, __atomic_sub_fetch(&main_jobs_waiting, 1, __ATOMIC_SEQ_CST);
+		pthread_mutex_unlock(&main_jobs_lock);
+		if (!j) return;
+		j->work();
+		dispatch_semaphore_signal(j->done);
+	}
+}
+static void run_on_main(void (^work)(void))
+{
+	struct main_job j = { work, dispatch_semaphore_create(0), NULL }, **p = &main_jobs;
+	pthread_mutex_lock(&main_jobs_lock);
+	while (*p) p = &(*p)->next;
+	*p = &j;
+	__atomic_add_fetch(&main_jobs_waiting, 1, __ATOMIC_SEQ_CST);
+	pthread_mutex_unlock(&main_jobs_lock);
+	dispatch_async(dispatch_get_main_queue(), ^{ do_main_jobs(); });
+	dispatch_semaphore_wait(j.done, DISPATCH_TIME_FOREVER);
+	dispatch_release(j.done);
+}
+
 // SDL lets the thread that draws update its context after the window has changed.
 // AppKit stops the program for that: only the main thread may. The main thread may
 // be waiting for the drawing thread, so this one goes on after a moment and the
@@ -648,6 +681,8 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 			return;
 		}
 	}
+	// whatever it does, ask again which context is current
+	if ([target isKindOfClass:[NSOpenGLContext class]] || target == [NSOpenGLContext class]) cpu_thread_words()[CONTEXT_WORD] = 0;
 	if (super_cls && !strcmp(selname, "update") && ![NSThread isMainThread] && [target isKindOfClass:[NSOpenGLContext class]]) {
 		update_context(target);
 		return;
@@ -697,6 +732,8 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 			if ([(NSWindow *)target isVisible]) return;
 			[(NSWindow *)target orderBack:nil];
 			[[NSNotificationCenter defaultCenter] postNotificationName:NSWindowDidBecomeKeyNotification object:target];
+			// Portal 2 goes by the program, not by its window
+			[[NSNotificationCenter defaultCenter] postNotificationName:NSApplicationDidBecomeActiveNotification object:NSApp];
 		};
 		if ([NSThread isMainThread]) show();
 		else dispatch_sync(dispatch_get_main_queue(), show);
@@ -706,7 +743,7 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 		// the drawing may be OpenGL done with this thread's context (the
 		// caller waits meanwhile, so the context is used by one thread)
 		CGLContextObj gl = CGLGetCurrentContext();
-		dispatch_sync(dispatch_get_main_queue(), ^{
+		run_on_main(^{
 			CGLContextObj was = CGLGetCurrentContext();
 			if (gl) CGLSetCurrentContext(gl);
 			call_host(target, super_cls, hsel, selname, ga, r, sret);

@@ -376,7 +376,20 @@ KEY(kCFProxyPortNumberKey) KEY(kCFProxyTypeAutoConfigurationURL) KEY(kCFProxyTyp
 KEY(kCFProxyTypeKey) KEY(kCFProxyTypeNone) KEY(kCFProxyUsernameKey)
 #define DKEY(sym) D("_" #sym, 4, init_##sym)
 
-static int w_CGLSetCurrentContext(CGLContextObj c) { gl_made_current(c); return CGLSetCurrentContext(c); }
+// 32-bit code answers from CONTEXT_WORD (thread_word in src/fastlibc.c)
+static void t_CGLGetCurrentContext(uint32_t *args, struct hres *r)
+{
+	(void)args;
+	r->rax = cpu_thread_words()[CONTEXT_WORD] = hobj_wrap(CGLGetCurrentContext());
+}
+static void t_CGLSetCurrentContext(uint32_t *args, struct hres *r)
+{
+	CGLContextObj c = hobj_unwrap(A(0));
+	cpu_thread_words()[CONTEXT_WORD] = 0;
+	gl_made_current(c);
+	r->rax = (uint32_t)CGLSetCurrentContext(c);
+}
+static int w_CGLDestroyContext(CGLContextObj c) { cpu_thread_words()[CONTEXT_WORD] = 0; return CGLDestroyContext(c); }
 
 static struct hfn apple[] = {
 	// CoreFoundation
@@ -518,11 +531,11 @@ static struct hfn apple[] = {
 	R("_CGLChoosePixelFormat", t_CGLChoosePixelFormat),
 	R("_CGLCreateContext", t_CGLCreateContext),
 	R("_CGLQueryRendererInfo", t_CGLQueryRendererInfo),
-	G("_CGLDestroyContext", CGLDestroyContext, "i:o"),
+	G("_CGLDestroyContext", w_CGLDestroyContext, "i:o"),
 	G("_CGLDestroyPixelFormat", CGLDestroyPixelFormat, "i:o"),
 	G("_CGLDestroyRendererInfo", CGLDestroyRendererInfo, "i:o"),
-	G("_CGLSetCurrentContext", w_CGLSetCurrentContext, "i:o"),
-	G("_CGLGetCurrentContext", CGLGetCurrentContext, "o:"),
+	R("_CGLSetCurrentContext", t_CGLSetCurrentContext),
+	R("_CGLGetCurrentContext", t_CGLGetCurrentContext),
 	G("_CGLEnable", CGLEnable, "i:ou"),
 	G("_CGLDisable", CGLDisable, "i:ou"),
 	G("_CGLSetParameter", CGLSetParameter, "i:oup"),

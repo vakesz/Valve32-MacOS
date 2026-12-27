@@ -31,7 +31,7 @@ makes the slowest parts of these games much faster.
 | Left 4 Dead | Planned | |
 | Left 4 Dead 2 | Planned | |
 | Portal | The whole game runs | 305 to 485 |
-| Portal 2 | Planned, next | |
+| Portal 2 | Every map runs, co-op in replays only | 110 to 280 |
 | Ricochet | Every map starts, plays on your own server | 1405 |
 | Team Fortress Classic | Every map starts, plays on your own server | 1150 |
 | Team Fortress 2 | Plays, needs [older shader files](docs/internals.md#team-fortress-2) | 85 to 105 |
@@ -116,6 +116,12 @@ For Portal:
 
 ```bash
 MOD=portal STEAM_APPID=400 mac32 run Portal
+```
+
+For Portal 2:
+
+```bash
+MOD=portal2 STEAM_APPID=620 mac32 run "Portal 2"
 ```
 
 For Team Fortress 2:
