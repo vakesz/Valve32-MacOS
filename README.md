@@ -17,17 +17,17 @@ makes the slowest parts of these games much faster.
 | Counter-Strike: Condition Zero Deleted Scenes | Every map runs | 385 to 825 |
 | Counter-Strike: Source | Plays, needs an [older set of files](docs/internals.md#counter-strike-source) | 85 to 140 |
 | Day of Defeat | Every map starts, plays on your own server | 740 |
-| Day of Defeat: Source | Planned | |
+| Day of Defeat: Source | Every map runs on your own server, needs [older shader files](docs/internals.md#the-source-multiplayer-games) | 115 to 135 |
 | Deathmatch Classic | Every map starts, plays on your own server | 1235 |
 | Half-Life | The whole single-player game | 760 or more |
 | Half-Life: Blue Shift | Every map runs | 505 to 960 |
 | Half-Life: Opposing Force | Every map runs | 765 to 910 |
 | Half-Life: Source | Every map runs | 365 to 535 |
-| Half-Life Deathmatch: Source | Planned | |
+| Half-Life Deathmatch: Source | Every map runs on your own server, needs [older shader files](docs/internals.md#the-source-multiplayer-games) | 260 to 405 |
 | Half-Life 2 | The whole campaign runs | 200 to 560 |
 | Half-Life 2: Episode One, Episode Two | The whole campaign runs | 260 to 560 |
 | Half-Life 2: Lost Coast | Runs | 355 |
-| Half-Life 2: Deathmatch | Planned | |
+| Half-Life 2: Deathmatch | Every map runs on your own server, needs [older shader files](docs/internals.md#the-source-multiplayer-games) | 225 to 295 |
 | Left 4 Dead | Planned | |
 | Left 4 Dead 2 | Planned | |
 | Portal | The whole game runs | 305 to 485 |
@@ -123,6 +123,14 @@ For Portal 2:
 
 ```bash
 MOD=portal2 STEAM_APPID=620 mac32 run "Portal 2"
+```
+
+For the multiplayer games made with Source:
+
+```bash
+MOD=hl2mp STEAM_APPID=320 mac32 run "Half-Life 2 Deathmatch"
+MOD=dod STEAM_APPID=300 mac32 run "Day of Defeat Source"
+MOD=hl1mp STEAM_APPID=360 mac32 run "Half-Life 1 Source Deathmatch"
 ```
 
 For Team Fortress 2:

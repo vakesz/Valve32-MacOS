@@ -308,7 +308,9 @@ neighbors overlap by one pixel.
   `bin/libtier0.dylib` and have shorter locks, so loading waits forever.
   `patches/source_old_locks.c` gives them locks of the layout they know.
 - In Half-Life: Source `c4a1y` is an unused map of an older format, which the engine
-  refuses. Demos recorded with it do not play back, so it is measured in live fights.
+  refuses. Its `hl1_pak.vpk` holds an old `demoheader.tmp`, which the engine puts into every
+  recording, so a new demo does not play until the `demoheader.tmp` that the game wrote to
+  `hl1/` takes its place.
 - Source draws from a thread of its own and maps a vertex or index buffer
   hundreds of times per frame. Asking OpenGL anything waits for Apple's OpenGL
   thread, so `src/gl_special.c` remembers what is bound, how large it is and how
@@ -393,6 +395,22 @@ neighbors overlap by one pixel.
   switch".
 - Demos of today's builds play: `timedemo` measures them. A co-op map loaded with `map` waits
   for a second player.
+
+## The Source multiplayer games
+
+Day of Defeat: Source, Half-Life 2: Deathmatch and Half-Life Deathmatch: Source.
+
+- Steam delivers the engine of Team Fortress 2 (January 2024) with older `client.dylib` and
+  `server.dylib`. The two call each other's methods by position, and Valve has since removed
+  some and added others, so the games crash at the start on any Mac.
+  `patches/source_old_games.c` stands between them and passes each call to the right
+  method. Its head lists what moved.
+- The engine's libraries are the same files as Team Fortress 2's, so its patches apply. The
+  shader files do not fit either: put the same older ones into `dod/custom`, `hl2mp/custom`
+  or `hl1mp/custom`.
+- They were tested on their own server, Day of Defeat with its bots (`bot` in the console).
+  Joining other servers is not tested.
+- Half-Life Deathmatch: Source records demos with the wrong start, like Half-Life: Source.
 
 ## Team Fortress 2
 
