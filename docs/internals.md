@@ -11,7 +11,7 @@ the overview.
   older ld64 for that. It reads no `.tbd` files, so `guest/Makefile` turns them into
   small stub libraries, and it leaves its output unsigned, so `make app` signs the
   libraries before the app.
-- `.github/workflows/release.yml` builds every push to `master`, runs the self-test
+- `.github/workflows/release.yml` builds every push to `main`, runs the self-test
   without OpenGL, and replaces the download of the release `latest`. A tag such as
   `v0.2` makes a release of its own. No game is on that machine, so the parity tests
   only run on a Mac that has them.

@@ -1,6 +1,6 @@
 # Build Mac32.app and publish it as a GitHub release.
 #
-# Every push to master replaces the download of the release "Latest build"
+# Every push to main replaces the download of the release "Latest build"
 # (tag "latest"), so its link stays the same.
 # Push a tag like v0.2 to build and publish release 0.2:
 #   git tag v0.2 && git push origin v0.2
@@ -10,7 +10,7 @@ name: Release
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
