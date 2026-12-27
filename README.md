@@ -29,9 +29,15 @@ they come from Steam, which checks that you own them.
 1. **Download** `Valve32-<version>.app.zip` from the
    [latest release](https://github.com/vakesz/Valve32-MacOS/releases/latest) and unzip it.
 2. **Move** **Valve32.app** to your **Applications** folder.
-3. **Open it.** macOS blocks it the first time, because it is not notarized by Apple: choose
-   **Open Anyway** in **System Settings > Privacy & Security**.
-4. **Pick a game** and click **Install**. Steam downloads it in the background; the app shows how far
+3. **Allow it once.** The app is not notarized by Apple, so macOS blocks it after a download. In
+   Terminal, run:
+
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/Valve32.app
+   ```
+
+   Or try to open it, then choose **Open Anyway** in **System Settings > Privacy & Security**.
+4. **Open it, pick a game** and click **Install**. Steam downloads it in the background; the app shows how far
    it is. If Steam is not running, the app starts it.
 5. **Play.**
 

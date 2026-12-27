@@ -31,7 +31,7 @@ public struct ProblemReport: Sendable {
             State: \(library.state(of: game))
             Folder: \(library.folder(of: game)?.path ?? "none")
             Steam build: \(steam.manifest(of: game.appID).map { "flags \($0.flags), \($0.sizeOnDisk) bytes" } ?? "none")
-            Arguments: \(((game.arguments ?? []) + settings.arguments).joined(separator: " "))
+            Arguments: \(Self.line((game.arguments ?? []) + settings.arguments))
 
             """
         try Data(Self.redact(summary).utf8).write(to: content.appending(path: "summary.txt"))
@@ -54,6 +54,11 @@ public struct ProblemReport: Sendable {
         ditto.waitUntilExit()
         guard ditto.terminationStatus == 0 else { throw Valve32Error("The report could not be packed.") }
         return zip
+    }
+
+    /// Puts quotation marks around words with spaces, so that `redact` sees where they end.
+    static func line(_ arguments: [String]) -> String {
+        arguments.map { $0.contains(where: \.isWhitespace) ? "\"\($0)\"" : $0 }.joined(separator: " ")
     }
 
     static func redact(_ text: String, home: String = NSHomeDirectory(), user: String = NSUserName(), fullName: String = NSFullUserName()) -> String {

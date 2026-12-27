@@ -79,16 +79,5 @@ jobs:
             exit
           fi
           (cd dist && sha256sum -c "Valve32-$VERSION.app.zip.sha256")
-          cat > notes.md <<EOF
-          ## Install
-
-          1. Download \`Valve32-$VERSION.app.zip\`, unzip it and move **Valve32.app** to Applications.
-          2. Open it. macOS blocks it the first time, because it is not notarized: choose **Open Anyway**
-             in System Settings > Privacy & Security.
-
-          Needs macOS 15 or newer and Steam. See the
-          [README](https://github.com/$GITHUB_REPOSITORY#readme) for the games.
-
-          EOF
-          gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --latest \
-            --title "Valve32 $VERSION" --notes-file notes.md --generate-notes
+          gh release create "v$VERSION" "dist/Valve32-$VERSION.app.zip" "dist/Valve32-$VERSION.app.zip.sha256" --target "$GITHUB_SHA" --latest \
+            --title "Valve32 $VERSION" --notes-file dist/INSTALL.md --generate-notes
