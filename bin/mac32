@@ -153,6 +153,10 @@ cmd_run() {
 	[ -n "$lib" ] && cmdline+=(-L "$lib")
 	cmdline+=("$target")
 	[ -n "$mod" ] && cmdline+=(-game "$mod")
+	# Source multiplayer games: a server of your own runs beside the drawing instead of in turn with it
+	case "$kind:$(basename "$exe"):$mod" in
+	steam:hl2_osx:tf | steam:hl2_osx:cstrike | steam:hl2_osx:dod | steam:hl2_osx:hl2mp | steam:hl2_osx:hl1mp) cmdline+=(+host_thread_mode 2) ;;
+	esac
 	local extra
 	extra=$(conf_get args)
 	# shellcheck disable=SC2206

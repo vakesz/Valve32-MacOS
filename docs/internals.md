@@ -346,6 +346,16 @@ neighbors overlap by one pixel.
   `patches/source_workers.c` (in all Source games) wakes them up for it.
 - The engine looks settings up by name in every frame, through the list of all of them.
   `patches/source_cvars.c` remembers the ones it found until settings are removed.
+- In a single-player game, and on your own server, the client and the server write their own
+  numbers for activities and events into the models, which both share, and look all names up
+  again when the other side was there. `patches/source_activities.c` (in every Source game but
+  Portal 2) remembers what each side found. It matters most in Team Fortress 2 and Day of
+  Defeat: Source with bots. The `CHECK_PATCHES` build checks it too.
+- On your own server the game runs a tick of the server and then draws, in turn. `mac32 run`
+  starts the multiplayer Source games with `+host_thread_mode 2`, an option of the engine that
+  runs both at the same time: Team Fortress 2 with 23 bots then has 161 FPS instead of 124 and
+  a sixth of the frames above 10 ms. `+host_thread_mode 0` switches it off. It changes nothing
+  on other servers.
 - `patches/source_bones.c` (also for Counter-Strike: Source and Team Fortress 2) works
   out the poses of characters. The game can do the models it drew in the last frame on
   its other threads, before they are needed; the setting for that is hidden and off, and
@@ -357,6 +367,8 @@ neighbors overlap by one pixel.
 - A 32-bit function returns a float in an x87 register, and Rosetta emulates those. In
   every game but the GoldSrc ones, `src/textfix.c` turns a call of the
   math library whose result is stored at once into a jump to the same sum in SSE2.
+- Bullet casings on the floor of Counter-Strike: Source are asked in every frame what they
+  hit, although they do not move. `patches/source_casings.c` leaves that out.
 - Counter-Strike: Source sets the cursor in every frame. `src/objc.m` leaves it at that
   while the cursor and its rectangle stay the same; making the rectangle anew costs
   1.5 ms.
