@@ -1,8 +1,8 @@
 #!/bin/bash
-# Collect the imports mac32 does not cover yet, from the programs given (apps,
-# program files, Steam game folders), into tools/wanted.txt for gen_api.py.
-#   tools/wanted.sh ~/Developer/mac32-apps/apps/*/*.app "Portal"
+# Collect the imports the engine does not cover yet, from the installed games given by
+# their id, into tools/wanted.txt for gen_api.py.
+#   tools/wanted.sh hl portal
+set -e
 here="$(cd "$(dirname "$0")/.." && pwd)"
-for t in "$@"; do "$here/bin/mac32" check --all "$t" 2>/dev/null | sed -n 's/^    _//p'; done |
-	sort -u > "$here/tools/wanted.txt"
+for id in "$@"; do "$here/build/valve32" check "$id" | sed -n 's/^    _//p'; done | sort -u > "$here/tools/wanted.txt"
 echo "$(wc -l < "$here/tools/wanted.txt") names in tools/wanted.txt"

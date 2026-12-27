@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make the list of shader pairs that Mac32 hands to a Source game.
+"""Make the list of shader pairs that Valve32 hands to a Source game.
 
     shader-list.py OUT glshaders.cfg...
 

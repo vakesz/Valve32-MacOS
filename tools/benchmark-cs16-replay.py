@@ -36,7 +36,7 @@ if not recording.is_file():
     parser.error(f'recording does not exist: {recording}')
 # GoldSrc playdemo accepts the demo basename from the game directory.
 installed = Path.home()/'Library/Application Support/Steam/steamapps/common/Half-Life'
-mods = ('cstrike', 'valve', 'gearbox', 'bshift', 'tfc', 'dod', 'dmc', 'ricochet', 'czero', 'czeror')
+mods = {game['mod']: game['id'] for game in json.loads((root/'config/games.json').read_text())['games'] if game['engine'] == 'goldsrc'}
 if recording.parent not in [(installed/mod).resolve() for mod in mods]:
     parser.error(f'recording must be installed directly in one of {", ".join(mods)} of {installed}')
 if not re.fullmatch(r'[A-Za-z0-9_-]+', recording.stem):
@@ -46,12 +46,12 @@ frames = (args.output/'replay.csv').resolve()
 results_path = args.output/'results.json'
 for path in (log, frames, results_path):
     path.unlink(missing_ok=True)
-env = dict(os.environ, MOD=recording.parent.name, MAC32_FRAMESTATS='1', MAC32_FRAMECSV=str(frames))
+env = dict(os.environ, VALVE32_FRAMESTATS='1', VALVE32_FRAMECSV=str(frames))
 if args.quiet:
-    env['MAC32_QUIET'] = '1'
+    env['VALVE32_QUIET'] = '1'
 if args.engine:
-    env['MAC32_ENGINE'] = str(args.engine.resolve())
-cmd = [str(root/'bin/mac32'), 'run', '--log', str(log), 'Half-Life', '-windowed' if args.windowed or args.quiet else '-fullscreen', '-width', str(args.width), '-height', str(args.height), '-nomsaa',
+    env['VALVE32_ENGINE'] = str(args.engine.resolve())
+cmd = [str(root/'build/valve32'), 'run', '--log', str(log), mods[recording.parent.name], '-windowed' if args.windowed or args.quiet else '-fullscreen', '-width', str(args.width), '-height', str(args.height), '-nomsaa',
        '+fps_override', '1', '+fps_max', str(args.fps_max), '+timedemo' if args.frames else '+playdemo', recording.stem]
 process = subprocess.Popen(cmd, env=env, cwd=recording.parent)
 try:
