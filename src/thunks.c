@@ -394,4 +394,5 @@ void thunks_init(void)
 	thunks_cf_init();
 	thunks_carbon_init();
 	thunks_qd_init();
+	thunks_movie_init();
 }

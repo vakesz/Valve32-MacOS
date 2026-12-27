@@ -171,10 +171,6 @@ static const struct siface *find_iface(const char *version)
 		    i->version[pl] >= '0' && i->version[pl] <= '9' && atoi(i->version + pl) < want &&
 		    (!best || atoi(i->version + pl) > atoi(best->version + pl)))
 			best = i;	// older interfaces had other layouts: those stay unbridged
-	if (best) {
-		fprintf(stderr, "[mac32] steam: %s is newer than our tables; using %s's methods\n", version, best->version);
-		return best;
-	}
 	// Older than our tables: take the names and signatures of the nearest
 	// newer version. If the game's libsteam_api was built with this very
 	// version, its wrappers give the slots. Otherwise assume the older layout
@@ -185,6 +181,12 @@ static const struct siface *find_iface(const char *version)
 		    i->version[pl] >= '0' && i->version[pl] <= '9' && atoi(i->version + pl) > want &&
 		    (!next || atoi(i->version + pl) < atoi(next->version + pl)))
 			next = i;
+	// The tables of 2009 say nothing about what came long after them (they are the
+	// ones without wrappers)
+	if (best && !(next && !best->m[0].flat)) {
+		fprintf(stderr, "[mac32] steam: %s is newer than our tables; using %s's methods\n", version, best->version);
+		return best;
+	}
 	if (!next) return NULL;
 	static struct siface older[32];
 	static int nolder;
@@ -798,15 +800,24 @@ static void leave(void *fn, const struct smethod *m, const char *name, uint32_t 
 // Every frame a game lets Steam work, collects its news and, when it is a server,
 // sends what Steam has for other machines. Each of these can go to the Steam process
 // and wait there, now and then for many milliseconds. Hardly ever is there anything,
-// so for 4 ms after the last time there was nothing the answer stays "nothing".
-enum { REST = 4000000 };
+// so for 4 ms after the last time there was nothing the answer stays "nothing". Packets are
+// mostly answers to packets: when none came for two seconds, that is 100 ms.
+enum { REST = 4000000, LONG_REST = 100000000 };
 static uint64_t nanoseconds(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
 
 static int rests(const struct smethod *m, void *fn, void *self, const char *name, uint32_t *args, struct hres *r)
 {
 	static __thread struct { void *self; uint64_t at; } packets, work;
+	static _Atomic uint64_t came;
+	if (m->name[0] == 'H' && !strcmp(m->name, "HandleIncomingPacket")) {
+		call_sig(fn, m->sig, name, args, r);
+		came = nanoseconds();
+		return 1;
+	}
 	if (m->name[0] == 'G' && !strcmp(m->name, "GetNextOutgoingPacket")) {
-		if (packets.self == self && nanoseconds() - packets.at < REST) { r->rax = 0; return 1; }
+		const uint64_t now = nanoseconds(), last = came;
+		const int busy = now < last + 2000000000;
+		if (packets.self == self && now - packets.at < (busy ? REST : LONG_REST)) { r->rax = 0; return 1; }
 		call_sig(fn, m->sig, name, args, r);
 		packets.self = (uint32_t)r->rax ? NULL : self, packets.at = nanoseconds();
 		return 1;
@@ -870,6 +881,20 @@ static void public_ip(struct hfn *h, uint32_t *args, struct hres *r)
 	r->flags |= F_POP4;
 }
 
+// ISteamNetworking takes such an address by value, among numbers: five words on the guest's side
+static int with_address(const struct smethod *m, void *fn, void *self, uint32_t *args, struct hres *r)
+{
+	struct ip_address ip;
+	if (!strcmp(m->name, "CreateListenSocket")) {		// (virtual port, address, port, relay allowed)
+		memcpy(&ip, args + 2, sizeof ip);
+		r->rax = ((uint32_t (*)(void *, int, struct ip_address, uint16_t, bool))fn)(self, (int)args[1], ip, (uint16_t)args[7], (uint8_t)args[8]);
+	} else if (!strcmp(m->name, "CreateConnectionSocket")) {	// (address, port, timeout)
+		memcpy(&ip, args + 1, sizeof ip);
+		r->rax = ((uint32_t (*)(void *, struct ip_address, uint16_t, int))fn)(self, ip, (uint16_t)args[6], (int)args[7]);
+	} else return 0;
+	return 1;
+}
+
 // A game tells Steam when it begins and when it has finished writing files, so the cloud
 // takes them together. Steam's answer takes a millisecond, at every checkpoint of
 // Half-Life 2 in the middle of play, and says only that it was told. So a thread of its
@@ -894,6 +919,7 @@ static void steam_method(struct hfn *h, uint32_t *args, struct hres *r)
 	const struct smethod *m = h->ctx;
 	// version 012 returned a plain number instead
 	if (m->sig[0] == 'X' && !strcmp(m->name, "GetPublicIP") && !strstr(h->name, "SteamGameServer012")) { public_ip(h, args, r); return; }
+	if (strstr(h->name, "SteamNetworking006") && with_address(m, (*(void ***)hobj_unwrap(args[0]))[h->size], hobj_unwrap(args[0]), args, r)) return;
 	if (strchr(m->sig, 'X') && !strstr(h->name, "SteamMatchMakingServers"))
 		die("Steam method %s is not bridged yet (signature %s)", h->name, m->sig);
 	void *self = hobj_unwrap(args[0]);

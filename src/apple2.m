@@ -317,6 +317,7 @@ static struct hfn apple2_fns[] = {
 	G("_CFBundleGetInfoDictionary", CFBundleGetInfoDictionary, "o:o"),
 	// a real event tap needs the Accessibility permission, which mac32 does not
 	// have: return no tap, as macOS does (SDL copes; VLC 1.1's media keys assert).
+	R("_InitCursor", t_nothing),
 	R("_CGEventTapCreate", t_CGEventTapCreate), R("_CGEventTapEnable", t_nothing),
 	G("_CFMachPortCreateRunLoopSource", w_CFMachPortCreateRunLoopSource, "o:ooi"),
 	G("_CFRunLoopRun", CFRunLoopRun, "v:"),

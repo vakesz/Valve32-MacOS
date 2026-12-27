@@ -28,15 +28,15 @@ makes the slowest parts of these games much faster.
 | Half-Life 2: Episode One, Episode Two | The whole campaign runs | 260 to 560 |
 | Half-Life 2: Lost Coast | Runs | 355 |
 | Half-Life 2: Deathmatch | Every map runs on your own server, needs [older shader files](docs/internals.md#the-source-multiplayer-games) | 225 to 295 |
-| Left 4 Dead | Planned | |
-| Left 4 Dead 2 | Planned | |
+| Left 4 Dead | Every map runs, joining other servers is not tested | 110 to 275 |
+| Left 4 Dead 2 | Every map runs, joining other servers is not tested | 70 to 270 |
 | Portal | The whole game runs | 305 to 485 |
 | Portal 2 | Every map runs, co-op in replays only | 110 to 280 |
 | Ricochet | Every map starts, plays on your own server | 1405 |
 | Team Fortress Classic | Every map starts, plays on your own server | 1150 |
 | Team Fortress 2 | Plays, needs [older shader files](docs/internals.md#team-fortress-2) | 85 to 105 |
 
-Planned games are not tested yet. They may start, and so may other 32-bit Mac games.
+Other 32-bit Mac games may start too, but are not tested.
 
 Measured with V-Sync off, in a window: 1024x768 for the games in Steam's
 `Half-Life` folder (see [Play](#play)), 1280x720 for the others.
@@ -123,6 +123,13 @@ For Portal 2:
 
 ```bash
 MOD=portal2 STEAM_APPID=620 mac32 run "Portal 2"
+```
+
+For Left 4 Dead and Left 4 Dead 2:
+
+```bash
+mac32 run "left 4 dead"
+mac32 run "Left 4 Dead 2"
 ```
 
 For the multiplayer games made with Source:

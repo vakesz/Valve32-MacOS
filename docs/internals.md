@@ -132,6 +132,25 @@ the overview.
   changed, and AppKit stops a program that does so off the main thread. Mac32
   hands that update to the main thread and waits for it, 50 ms at most, because
   the main thread may be waiting for the drawing thread.
+- Portal 2 and Left 4 Dead 2 tell their window at every frame, from the drawing
+  thread, that it need not hide with the program. If nothing would change, the
+  message ends there: the main thread would answer it only at its next wait, 18 ms
+  later in a busy fight.
+
+### Movies
+
+- 64-bit macOS has no QuickTime. `src/movie.m` has the calls that the Left 4 Dead
+  games make for their intro and for the picture behind the menu, with an `AVPlayer`
+  behind them.
+
+### Clocks and threads
+
+- `mach_absolute_time` is answered in 32-bit code (`clock_code` in `src/fastlibc.c`).
+  Under Rosetta `rdtsc` counts the same nanoseconds from another start. It also counts
+  while the Mac sleeps, so the real clock is asked again at least once a second.
+- `thread_suspend` of the calling thread itself waits on a lock (`src/pthread.c`).
+  Under Rosetta a thread that had stopped itself sometimes did not go on after
+  `thread_resume`.
 
 ### Steam
 
@@ -145,6 +164,8 @@ the overview.
   slots if it was built with that version. Its wrappers can have older names:
   no `_DEPRECATED`, and `GetStat` and `GetStat0` for two overloads. Without such
   a library the old layout is taken to be the start of the next newer one.
+- Left 4 Dead uses interfaces of 2009 and 2010 that no published description has.
+  `tools/gen_steam_old.py` takes them from Valve's Proton.
 - Programs that ask for `SteamGameServer()` without a version get
   `SteamGameServer012`; later versions order their methods differently.
 
@@ -409,7 +430,7 @@ neighbors overlap by one pixel.
 
 - A newer engine than the other games (`bin/osx32`), so none of the other Source patches fit it.
 - Valve's Mac build does all drawing on the main thread, although the code for a drawing
-  thread is there. `patches/portal2_threads.c` switches that on, which takes a demo from 123
+  thread is there. `patches/source_drawing_thread.c` switches that on, which takes a demo from 123
   to about 200 FPS. `mat_queue_mode 0` in the console switches it off again.
 - Its launcher sleeps in every frame unless the program itself is active, so quiet mode
   (`MAC32_QUIET=1`) reports that too.
@@ -417,6 +438,23 @@ neighbors overlap by one pixel.
   switch".
 - Demos of today's builds play: `timedemo` measures them. A co-op map loaded with `map` waits
   for a second player.
+
+## Left 4 Dead and Left 4 Dead 2
+
+- Start Left 4 Dead 2 with `-steam`. Without it the launcher adds `-insecure` itself, and
+  the game shows a warning about that over everything.
+- Left 4 Dead draws on the main thread, like Portal 2, and the same file moves that to a
+  thread of its own. But it also makes the buffers of a model that comes in during play on
+  the main thread, in the OpenGL context the other one is using. So the main thread waits
+  for the frame to be drawn before it touches the context.
+- `patches/left4dead_workers.c`: worker threads slept up to 100 ms beside a job that was
+  waiting. Now a new job wakes one.
+- Left 4 Dead writes the stored light of doors, pipes and tables into an OpenGL buffer long
+  after it has unlocked it. `patches/left4dead_lighting.c` tells `src/gl_special.c` where,
+  or these models would be black.
+- `patches/source_bones.c` works for both, client and server.
+- Left 4 Dead plays demos of network version 1045 only, Left 4 Dead 2 those of 2100. A demo
+  of SourceTV shows a player's view after `spec_mode 4; spec_next`.
 
 ## The Source multiplayer games
 

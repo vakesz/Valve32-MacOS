@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
 #include <sys/mman.h>
@@ -219,8 +220,11 @@ static void come_near(struct mapping *m, void *host)
 static int pendings;			// occlusion queries, see below
 static uint32_t fetched_in;		// the frame of the last fetch
 static void fetch_queries(void);
+static void take_late_writes(void);
+static _Atomic int late_writes;
 void gl_buffer_bound(GLenum target, GLuint buf)
 {
+	if (__builtin_expect(atomic_load_explicit(&late_writes, memory_order_acquire), 0)) take_late_writes();
 	if (pendings && fetched_in != frames_shown) fetch_queries();	// a frame begins
 	int64_t *b = binding_known(target);
 	if (b) *b = buf;
@@ -230,6 +234,39 @@ void gl_buffer_bindings_unknown(void)
 {
 	for (int i = 0; i < 4; i++) bound[i] = -1;
 	if (in_reach) in_reach[0] = in_reach[1] = 0;
+}
+
+// Guest code wrote to the copy of a buffer after it was unmapped (see left4dead_lighting.c).
+// Any thread may say so; the one that draws brings it into the buffer.
+static pthread_mutex_t late_lock = PTHREAD_MUTEX_INITIALIZER;
+static struct { g32 at; uint32_t size; } *late_ones;
+void gl_buffer_written(g32 at, uint32_t size)
+{
+	static int room;
+	pthread_mutex_lock(&late_lock);
+	const int n = atomic_load(&late_writes);
+	if (n == room) late_ones = realloc(late_ones, (size_t)(room = room ? 2 * room : 256) * sizeof *late_ones);
+	late_ones[n].at = at, late_ones[n].size = size;
+	atomic_store_explicit(&late_writes, n + 1, memory_order_release);
+	pthread_mutex_unlock(&late_lock);
+}
+static void take_late_writes(void)
+{
+	GLint was = 0;
+	pthread_mutex_lock(&late_lock);
+	const int n = atomic_load(&late_writes);
+	glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &was);
+	for (int i = 0; i < n; i++)
+		for (int b = 0; b < BUCKETS; b++)
+			for (struct mapping *m = maps[b]; m; m = m->next)
+				if (m->shadow && !m->host && late_ones[i].at >= m->shadow && late_ones[i].at - m->shadow + late_ones[i].size <= m->size) {
+					glBindBuffer(GL_ARRAY_BUFFER, m->buf);
+					glBufferSubData(GL_ARRAY_BUFFER, (GLintptr)(m->off + late_ones[i].at - m->shadow), (GLsizeiptr)late_ones[i].size, G2H(late_ones[i].at));
+					m->times = INT32_MIN;	// as in t_glBufferSubData
+				}
+	glBindBuffer(GL_ARRAY_BUFFER, (GLuint)was);
+	atomic_store(&late_writes, 0);
+	pthread_mutex_unlock(&late_lock);
 }
 
 static GLenum binding_of(GLenum target)

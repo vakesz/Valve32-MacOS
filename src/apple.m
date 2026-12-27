@@ -78,7 +78,7 @@ static int w_CGAssociateMouseAndMouseCursorPosition(int on) { return quiet ? 0 :
 static int w_CGWarpMouseCursorPosition(float x, float y) { return quiet ? 0 : CGWarpMouseCursorPosition(CGPointMake(x, y)); }
 static int32_t w_CFArrayGetCount(CFArrayRef a) { return (int32_t)CFArrayGetCount(a); }
 static const void *w_CFArrayGetValueAtIndex(CFArrayRef a, int32_t i) { return CFArrayGetValueAtIndex(a, i); }
-static int32_t w_CFDataGetLength(CFDataRef d) { return (int32_t)CFDataGetLength(d); }
+static int32_t w_CFDataGetLength(CFDataRef d) { return !d ? 0 : (int32_t)CFDataGetLength(d); }
 static int32_t w_CFStringGetLength(CFStringRef s) { return (int32_t)CFStringGetLength(s); }
 static int w_CFStringGetCString(CFStringRef s, char *b, int32_t n, uint32_t e) { return CFStringGetCString(s, b, n, e) ? 1 : 0; }
 static uint32_t w_CGDisplayPixelsWide(uint32_t d) { return (uint32_t)CGDisplayPixelsWide(d); }
@@ -94,6 +94,12 @@ static int w_CGDisplayIsActive(uint32_t d) { return CGDisplayIsActive(d) ? 1 : 0
 static void t_CFDataGetBytePtr(uint32_t *args, struct hres *r)
 {
 	CFDataRef d = hobj_unwrap(A(0));
+	if (!d) {		// Left 4 Dead: the vendor of a device that has none
+		static g32 nothing;
+		if (!nothing) nothing = gcalloc(1, 16);
+		RET(nothing);
+		return;
+	}
 	CFIndex n = CFDataGetLength(d);
 	g32 g = gmalloc((uint32_t)n + 1);	// leaks with the CFData; fine for config blobs
 	memcpy(G2H(g), CFDataGetBytePtr(d), (size_t)n);
@@ -341,6 +347,39 @@ static void t_GetGlobalMouse(uint32_t *args, struct hres *r)
 	pt[0] = (int16_t)p.y;
 	pt[1] = (int16_t)p.x;
 }
+// Left 4 Dead asks where the mouse is in its window, and how large the window
+// is. The game has only one.
+static NSWindow *game_window(void)
+{
+	for (NSWindow *w in NSApp.orderedWindows) if (w.visible && w.canBecomeMainWindow) return w;
+	return NSApp.mainWindow;
+}
+static void t_HIGetMousePosition(uint32_t *args, struct hres *r)	// (space, window, HIPoint *)
+{
+	(void)r;
+	CGEventRef e = CGEventCreate(NULL);
+	CGPoint p = CGEventGetLocation(e);
+	CFRelease(e);
+	NSWindow *w = A(0) == 3 ? game_window() : nil;		// kHICoordSpaceWindow
+	if (w) {
+		const NSRect inside = [w convertRectToScreen:w.contentView.frame];
+		p.x -= inside.origin.x;
+		p.y -= NSScreen.screens.firstObject.frame.size.height - NSMaxY(inside);
+	}
+	float *at = G2H(A(2));
+	at[0] = (float)p.x, at[1] = (float)p.y;
+}
+static void t_GetWindowBounds(uint32_t *args, struct hres *r)	// (window, region, Rect *)
+{
+	NSWindow *w = game_window();
+	if (!w) { RET(-5600); return; }				// errInvalidWindowRef
+	const NSRect inside = [w convertRectToScreen:w.contentView.frame];
+	const double top = NSScreen.screens.firstObject.frame.size.height - NSMaxY(inside);
+	int16_t *b = G2H(A(2));					// top, left, bottom, right
+	b[0] = (int16_t)top, b[1] = (int16_t)inside.origin.x;
+	b[2] = (int16_t)(top + inside.size.height), b[3] = (int16_t)NSMaxX(inside);
+	RET(0);
+}
 static void t_io_unsupported(uint32_t *args, struct hres *r) { (void)args; RET(0xe00002c7); }	// kIOReturnUnsupported
 static void t_ff_none(uint32_t *args, struct hres *r) { (void)args; RET(0x80040001); }		// FFERR_NOINTERFACE
 static int w_CFEqual(CFTypeRef a, CFTypeRef b) { return CFEqual(a, b) ? 1 : 0; }
@@ -471,7 +510,8 @@ static struct hfn apple[] = {
 	R("_IOCreatePlugInInterfaceForService", t_io_unsupported),
 	R("_FFIsForceFeedback", t_ff_none), R("_FFCreateDevice", t_ff_none),
 	R("_FFReleaseDevice", t_ff_none), R("_FFDeviceEscape", t_ff_none),
-	R("_GetGlobalMouse", t_GetGlobalMouse),
+	R("_GetGlobalMouse", t_GetGlobalMouse), R("_HIGetMousePosition", t_HIGetMousePosition),
+	R("_GetWindowBounds", t_GetWindowBounds),
 	G("_CGGetActiveDisplayList", CGGetActiveDisplayList, "i:upp"),
 	G("_SCDynamicStoreCopyProxies", SCDynamicStoreCopyProxies, "o:o"),
 	G("_CFNetworkCopyProxiesForURL", w_CFNetworkCopyProxiesForURL, "o:oo"),

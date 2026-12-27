@@ -1,0 +1,5344 @@
+{
+ "typedefs": [],
+ "enums": [],
+ "structs": [],
+ "callback_structs": [],
+ "interfaces": [
+  {
+   "classname": "ISteamClient",
+   "version_string": "SteamClient009",
+   "methods": [
+    {
+     "methodname": "CreateSteamPipe",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": []
+    },
+    {
+     "methodname": "BReleaseSteamPipe",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "ConnectToGlobalUser",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "CreateLocalUser",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "phSteamPipe",
+       "paramtype": "int32 *"
+      },
+      {
+       "paramname": "eAccountType",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "ReleaseUser",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hUser",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamUser",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamUser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamGameServer",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamUser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLocalIPBinding",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "unIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "usPort",
+       "paramtype": "uint16"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamFriends",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamUser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamUtils",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamMatchmaking",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamUser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamMasterServerUpdater",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamUser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamMatchmakingServers",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamUser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamGenericInterface",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamUser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamUserStats",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamUser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamGameServerStats",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamuser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamApps",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamUser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamNetworking",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamUser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetISteamRemoteStorage",
+     "methodname_flat": null,
+     "returntype": "void *",
+     "params": [
+      {
+       "paramname": "hSteamuser",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "hSteamPipe",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "RunFrame",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "GetIPCCallCount",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "SetWarningMessageHook",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pFunction",
+       "paramtype": "FnHook"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamUser",
+   "version_string": "SteamUser013",
+   "methods": [
+    {
+     "methodname": "GetHSteamUser",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": []
+    },
+    {
+     "methodname": "BLoggedOn",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "GetSteamID",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": []
+    },
+    {
+     "methodname": "InitiateGameConnection",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "pAuthBlob",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbMaxAuthBlob",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "steamIDGameServer",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "unIPServer",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "usPortServer",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "bSecure",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "TerminateGameConnection",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "unIPServer",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "usPortServer",
+       "paramtype": "uint16"
+      }
+     ]
+    },
+    {
+     "methodname": "TrackAppUsageEvent",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "gameID",
+       "paramtype": "CGameID"
+      },
+      {
+       "paramname": "eAppUsageEvent",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchExtraInfo",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetUserDataFolder",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchBuffer",
+       "paramtype": "char *"
+      },
+      {
+       "paramname": "cubBuffer",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "StartVoiceRecording",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "StopVoiceRecording",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "GetAvailableVoice",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "pcbCompressed",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pcbUncompressed",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetVoice",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "bWantCompressed",
+       "paramtype": "bool"
+      },
+      {
+       "paramname": "pDestBuffer",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbDestBufferSize",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nBytesWritten",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "bWantUncompressed",
+       "paramtype": "bool"
+      },
+      {
+       "paramname": "pUncompressedDestBuffer",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbUncompressedDestBufferSize",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nUncompressBytesWritten",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "DecompressVoice",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "pCompressed",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cbCompressed",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pDestBuffer",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbDestBufferSize",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nBytesWritten",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetAuthSessionTicket",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "pTicket",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbMaxTicket",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pcbTicket",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "BeginAuthSession",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "pAuthTicket",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cbAuthTicket",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "EndAuthSession",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "CancelAuthTicket",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "hAuthTicket",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "UserHasLicenseForApp",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "appID",
+       "paramtype": "uint32"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamUser",
+   "version_string": "SteamUser014",
+   "methods": [
+    {
+     "methodname": "GetHSteamUser",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": []
+    },
+    {
+     "methodname": "BLoggedOn",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "GetSteamID",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": []
+    },
+    {
+     "methodname": "InitiateGameConnection",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "pAuthBlob",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbMaxAuthBlob",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "steamIDGameServer",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "unIPServer",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "usPortServer",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "bSecure",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "TerminateGameConnection",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "unIPServer",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "usPortServer",
+       "paramtype": "uint16"
+      }
+     ]
+    },
+    {
+     "methodname": "TrackAppUsageEvent",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "gameID",
+       "paramtype": "CGameID"
+      },
+      {
+       "paramname": "eAppUsageEvent",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchExtraInfo",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetUserDataFolder",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchBuffer",
+       "paramtype": "char *"
+      },
+      {
+       "paramname": "cubBuffer",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "StartVoiceRecording",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "StopVoiceRecording",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "GetAvailableVoice",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "pcbCompressed",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pcbUncompressed",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetVoice",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "bWantCompressed",
+       "paramtype": "bool"
+      },
+      {
+       "paramname": "pDestBuffer",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbDestBufferSize",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nBytesWritten",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "bWantUncompressed",
+       "paramtype": "bool"
+      },
+      {
+       "paramname": "pUncompressedDestBuffer",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbUncompressedDestBufferSize",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nUncompressBytesWritten",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "DecompressVoice",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "pCompressed",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cbCompressed",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pDestBuffer",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbDestBufferSize",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nBytesWritten",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetAuthSessionTicket",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "pTicket",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbMaxTicket",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pcbTicket",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "BeginAuthSession",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "pAuthTicket",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cbAuthTicket",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "EndAuthSession",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "CancelAuthTicket",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "hAuthTicket",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "UserHasLicenseForApp",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "appID",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "BIsBehindNAT",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "AdvertiseGame",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDGameServer",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "unIPServer",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "usPortServer",
+       "paramtype": "uint16"
+      }
+     ]
+    },
+    {
+     "methodname": "RequestEncryptedAppTicket",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": [
+      {
+       "paramname": "pDataToInclude",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbDataToInclude",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetEncryptedAppTicket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pTicket",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbMaxTicket",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pcbTicket",
+       "paramtype": "uint32 *"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamFriends",
+   "version_string": "SteamFriends005",
+   "methods": [
+    {
+     "methodname": "GetPersonaName",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": []
+    },
+    {
+     "methodname": "SetPersonaName",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchPersonaName",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetPersonaState",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "GetFriendCount",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "iFriendFlags",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendByIndex",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "iFriend",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "iFriendFlags",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendRelationship",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendPersonaState",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendPersonaName",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendAvatar",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "eAvatarSize",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendGamePlayed",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pFriendGameInfo",
+       "paramtype": "FriendGameInfo_t *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendPersonaNameHistory",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iPersonaName",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "HasFriend",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iFriendFlags",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetClanCount",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": []
+    },
+    {
+     "methodname": "GetClanByIndex",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "iClan",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetClanName",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "steamIDClan",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendCountFromSource",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDSource",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendFromSourceByIndex",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "steamIDSource",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iFriend",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "IsUserInSource",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "steamIDSource",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "SetInGameVoiceSpeaking",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "bSpeaking",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "ActivateGameOverlay",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchDialog",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "ActivateGameOverlayToUser",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchDialog",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "ActivateGameOverlayToWebPage",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchURL",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "ActivateGameOverlayToStore",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "nAppID",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "SetPlayedWith",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDUserPlayedWith",
+       "paramtype": "CSteamID"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamFriends",
+   "version_string": "SteamFriends007",
+   "methods": [
+    {
+     "methodname": "GetPersonaName",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": []
+    },
+    {
+     "methodname": "SetPersonaName",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchPersonaName",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetPersonaState",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "GetFriendCount",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "iFriendFlags",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendByIndex",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "iFriend",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "iFriendFlags",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendRelationship",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendPersonaState",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendPersonaName",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendGamePlayed",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pFriendGameInfo",
+       "paramtype": "FriendGameInfo_t *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendPersonaNameHistory",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iPersonaName",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "HasFriend",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iFriendFlags",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetClanCount",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": []
+    },
+    {
+     "methodname": "GetClanByIndex",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "iClan",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetClanName",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "steamIDClan",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetClanTag",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "steamIDClan",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendCountFromSource",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDSource",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFriendFromSourceByIndex",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "steamIDSource",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iFriend",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "IsUserInSource",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "steamIDSource",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "SetInGameVoiceSpeaking",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "bSpeaking",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "ActivateGameOverlay",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchDialog",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "ActivateGameOverlayToUser",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchDialog",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "ActivateGameOverlayToWebPage",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchURL",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "ActivateGameOverlayToStore",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "nAppID",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "SetPlayedWith",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDUserPlayedWith",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "ActivateGameOverlayInviteDialog",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetSmallFriendAvatar",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetMediumFriendAvatar",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLargeFriendAvatar",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDFriend",
+       "paramtype": "CSteamID"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamUtils",
+   "version_string": "SteamUtils004",
+   "methods": [
+    {
+     "methodname": "GetSecondsSinceAppActive",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "GetSecondsSinceComputerActive",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "GetConnectedUniverse",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "GetServerRealTime",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "GetIPCountry",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": []
+    },
+    {
+     "methodname": "GetImageSize",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "iImage",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pnWidth",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pnHeight",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetImageRGBA",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "iImage",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pubDest",
+       "paramtype": "uint8 *"
+      },
+      {
+       "paramname": "nDestBufferSize",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetCSERIPPort",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "unIP",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "usPort",
+       "paramtype": "uint16 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetCurrentBatteryPower",
+     "methodname_flat": null,
+     "returntype": "uint8",
+     "params": []
+    },
+    {
+     "methodname": "GetAppID",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "SetOverlayNotificationPosition",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "eNotificationPosition",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "IsAPICallCompleted",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSteamAPICall",
+       "paramtype": "uint64"
+      },
+      {
+       "paramname": "pbFailed",
+       "paramtype": "int8 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetAPICallFailureReason",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "hSteamAPICall",
+       "paramtype": "uint64"
+      }
+     ]
+    },
+    {
+     "methodname": "GetAPICallResult",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSteamAPICall",
+       "paramtype": "uint64"
+      },
+      {
+       "paramname": "pCallback",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubCallback",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "iCallbackExpected",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pbFailed",
+       "paramtype": "int8 *"
+      }
+     ]
+    },
+    {
+     "methodname": "RunFrame",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "GetIPCCallCount",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "SetWarningMessageHook",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pFunction",
+       "paramtype": "FnHook"
+      }
+     ]
+    },
+    {
+     "methodname": "IsOverlayEnabled",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    }
+   ]
+  },
+  {
+   "classname": "ISteamUtils",
+   "version_string": "SteamUtils005",
+   "methods": [
+    {
+     "methodname": "GetSecondsSinceAppActive",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "GetSecondsSinceComputerActive",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "GetConnectedUniverse",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "GetServerRealTime",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "GetIPCountry",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": []
+    },
+    {
+     "methodname": "GetImageSize",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "iImage",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pnWidth",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pnHeight",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetImageRGBA",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "iImage",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pubDest",
+       "paramtype": "uint8 *"
+      },
+      {
+       "paramname": "nDestBufferSize",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetCSERIPPort",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "unIP",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "usPort",
+       "paramtype": "uint16 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetCurrentBatteryPower",
+     "methodname_flat": null,
+     "returntype": "uint8",
+     "params": []
+    },
+    {
+     "methodname": "GetAppID",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "SetOverlayNotificationPosition",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "eNotificationPosition",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "IsAPICallCompleted",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSteamAPICall",
+       "paramtype": "uint64"
+      },
+      {
+       "paramname": "pbFailed",
+       "paramtype": "int8 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetAPICallFailureReason",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "hSteamAPICall",
+       "paramtype": "uint64"
+      }
+     ]
+    },
+    {
+     "methodname": "GetAPICallResult",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSteamAPICall",
+       "paramtype": "uint64"
+      },
+      {
+       "paramname": "pCallback",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubCallback",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "iCallbackExpected",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pbFailed",
+       "paramtype": "int8 *"
+      }
+     ]
+    },
+    {
+     "methodname": "RunFrame",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "GetIPCCallCount",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "SetWarningMessageHook",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pFunction",
+       "paramtype": "FnHook"
+      }
+     ]
+    },
+    {
+     "methodname": "IsOverlayEnabled",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "BOverlayNeedsPresent",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "CheckFileSignature",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": [
+      {
+       "paramname": "szFileName",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "ShowGamepadTextInput",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "eInputMode",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "eLineInputMode",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pchDescription",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "unCharMax",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetEnteredGamepadTextLength",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "GetEnteredGamepadTextInput",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchText",
+       "paramtype": "char *"
+      },
+      {
+       "paramname": "cchText",
+       "paramtype": "uint32"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamMatchmaking",
+   "version_string": "SteamMatchMaking007",
+   "methods": [
+    {
+     "methodname": "GetFavoriteGameCount",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": []
+    },
+    {
+     "methodname": "GetFavoriteGame",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "iGame",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pnAppID",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pnIP",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pnConnPort",
+       "paramtype": "uint16 *"
+      },
+      {
+       "paramname": "pnQueryPort",
+       "paramtype": "uint16 *"
+      },
+      {
+       "paramname": "punFlags",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pRTime32LastPlayedOnServer",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "AddFavoriteGame",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "nAppID",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nConnPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "nQueryPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "unFlags",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "rTime32LastPlayedOnServer",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "RemoveFavoriteGame",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "nAppID",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nConnPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "nQueryPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "unFlags",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "RequestLobbyList",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": []
+    },
+    {
+     "methodname": "AddRequestLobbyListStringFilter",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchKeyToMatch",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pchValueToMatch",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "eComparisonType",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "AddRequestLobbyListNumericalFilter",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchKeyToMatch",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "nValueToMatch",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "eComparisonType",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "AddRequestLobbyListNearValueFilter",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchKeyToMatch",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "nValueToBeCloseTo",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "AddRequestLobbyListFilterSlotsAvailable",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "nSlotsAvailable",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyByIndex",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "iLobby",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "CreateLobby",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": [
+      {
+       "paramname": "eLobbyType",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "cMaxMembers",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "JoinLobby",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "LeaveLobby",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "InviteUserToLobby",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "steamIDInvitee",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetNumLobbyMembers",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyMemberByIndex",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iMember",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyData",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyData",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pchValue",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyDataCount",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyDataByIndex",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iLobbyData",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "char *"
+      },
+      {
+       "paramname": "cchKeyBufferSize",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchValue",
+       "paramtype": "char *"
+      },
+      {
+       "paramname": "cchValueBufferSize",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "DeleteLobbyData",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyMemberData",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyMemberData",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pchValue",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "SendLobbyChatMsg",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pvMsgBody",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cubMsgBody",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyChatEntry",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iChatID",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pSteamIDUser",
+       "paramtype": "CSteamID *"
+      },
+      {
+       "paramname": "pvData",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubData",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "peChatEntryType",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "RequestLobbyData",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyGameServer",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "unGameServerIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "unGameServerPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "steamIDGameServer",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyGameServer",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "punGameServerIP",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "punGameServerPort",
+       "paramtype": "uint16 *"
+      },
+      {
+       "paramname": "psteamIDGameServer",
+       "paramtype": "CSteamID *"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyMemberLimit",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "cMaxMembers",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyMemberLimit",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyType",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "eLobbyType",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyJoinable",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "bLobbyJoinable",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyOwner",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyOwner",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "steamIDNewOwner",
+       "paramtype": "CSteamID"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamMatchmaking",
+   "version_string": "SteamMatchMaking008",
+   "methods": [
+    {
+     "methodname": "GetFavoriteGameCount",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": []
+    },
+    {
+     "methodname": "GetFavoriteGame",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "iGame",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pnAppID",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pnIP",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pnConnPort",
+       "paramtype": "uint16 *"
+      },
+      {
+       "paramname": "pnQueryPort",
+       "paramtype": "uint16 *"
+      },
+      {
+       "paramname": "punFlags",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pRTime32LastPlayedOnServer",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "AddFavoriteGame",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "nAppID",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nConnPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "nQueryPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "unFlags",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "rTime32LastPlayedOnServer",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "RemoveFavoriteGame",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "nAppID",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nConnPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "nQueryPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "unFlags",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "RequestLobbyList",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": []
+    },
+    {
+     "methodname": "AddRequestLobbyListStringFilter",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchKeyToMatch",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pchValueToMatch",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "eComparisonType",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "AddRequestLobbyListNumericalFilter",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchKeyToMatch",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "nValueToMatch",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "eComparisonType",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "AddRequestLobbyListNearValueFilter",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchKeyToMatch",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "nValueToBeCloseTo",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "AddRequestLobbyListFilterSlotsAvailable",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "nSlotsAvailable",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "AddRequestLobbyListDistanceFilter",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "eLobbyDistanceFilter",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "AddRequestLobbyListResultCountFilter",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "cMaxResults",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyByIndex",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "iLobby",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "CreateLobby",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": [
+      {
+       "paramname": "eLobbyType",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "cMaxMembers",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "JoinLobby",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "LeaveLobby",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "InviteUserToLobby",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "steamIDInvitee",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetNumLobbyMembers",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyMemberByIndex",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iMember",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyData",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyData",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pchValue",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyDataCount",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyDataByIndex",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iLobbyData",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "char *"
+      },
+      {
+       "paramname": "cchKeyBufferSize",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchValue",
+       "paramtype": "char *"
+      },
+      {
+       "paramname": "cchValueBufferSize",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "DeleteLobbyData",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyMemberData",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyMemberData",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pchValue",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "SendLobbyChatMsg",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pvMsgBody",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cubMsgBody",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyChatEntry",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "iChatID",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pSteamIDUser",
+       "paramtype": "CSteamID *"
+      },
+      {
+       "paramname": "pvData",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubData",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "peChatEntryType",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "RequestLobbyData",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyGameServer",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "unGameServerIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "unGameServerPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "steamIDGameServer",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyGameServer",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "punGameServerIP",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "punGameServerPort",
+       "paramtype": "uint16 *"
+      },
+      {
+       "paramname": "psteamIDGameServer",
+       "paramtype": "CSteamID *"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyMemberLimit",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "cMaxMembers",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyMemberLimit",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyType",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "eLobbyType",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyJoinable",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "bLobbyJoinable",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLobbyOwner",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "SetLobbyOwner",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDLobby",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "steamIDNewOwner",
+       "paramtype": "CSteamID"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamUserStats",
+   "version_string": "STEAMUSERSTATS_INTERFACE_VERSION007",
+   "methods": [
+    {
+     "methodname": "RequestCurrentStats",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "GetStat",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pData",
+       "paramtype": "int32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetStat",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pData",
+       "paramtype": "float *"
+      }
+     ]
+    },
+    {
+     "methodname": "SetStat",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "nData",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "SetStat",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "fData",
+       "paramtype": "float"
+      }
+     ]
+    },
+    {
+     "methodname": "UpdateAvgRateStat",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "flCountThisSession",
+       "paramtype": "float"
+      },
+      {
+       "paramname": "dSessionLength",
+       "paramtype": "double"
+      }
+     ]
+    },
+    {
+     "methodname": "GetAchievement",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pbAchieved",
+       "paramtype": "int8 *"
+      }
+     ]
+    },
+    {
+     "methodname": "SetAchievement",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "ClearAchievement",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetAchievementAndUnlockTime",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pbAchieved",
+       "paramtype": "int8 *"
+      },
+      {
+       "paramname": "punUnlockTime",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "StoreStats",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "GetAchievementIcon",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetAchievementDisplayAttribute",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pchKey",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "IndicateAchievementProgress",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "nCurProgress",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nMaxProgress",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "RequestUserStats",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetUserStat",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pData",
+       "paramtype": "int32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetUserStat",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pData",
+       "paramtype": "float *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetUserAchievement",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pbAchieved",
+       "paramtype": "int8 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetUserAchievementAndUnlockTime",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pbAchieved",
+       "paramtype": "int8 *"
+      },
+      {
+       "paramname": "punUnlockTime",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "ResetAllStats",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "bAchievementsToo",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "FindOrCreateLeaderboard",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": [
+      {
+       "paramname": "pchLeaderboardName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "eLeaderboardSortMethod",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "eLeaderboardDisplayType",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "FindLeaderboard",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": [
+      {
+       "paramname": "pchLeaderboardName",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLeaderboardName",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "hSteamLeaderboard",
+       "paramtype": "uint64"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLeaderboardEntryCount",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "hSteamLeaderboard",
+       "paramtype": "uint64"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLeaderboardSortMethod",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "hSteamLeaderboard",
+       "paramtype": "uint64"
+      }
+     ]
+    },
+    {
+     "methodname": "GetLeaderboardDisplayType",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "hSteamLeaderboard",
+       "paramtype": "uint64"
+      }
+     ]
+    },
+    {
+     "methodname": "DownloadLeaderboardEntries",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": [
+      {
+       "paramname": "hSteamLeaderboard",
+       "paramtype": "uint64"
+      },
+      {
+       "paramname": "eLeaderboardDataRequest",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nRangeStart",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "nRangeEnd",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetDownloadedLeaderboardEntry",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSteamLeaderboardEntries",
+       "paramtype": "uint64"
+      },
+      {
+       "paramname": "index",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pLeaderboardEntry",
+       "paramtype": "w_LeaderboardEntry_t_104 *"
+      },
+      {
+       "paramname": "pDetails",
+       "paramtype": "int32 *"
+      },
+      {
+       "paramname": "cDetailsMax",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "UploadLeaderboardScore",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": [
+      {
+       "paramname": "hSteamLeaderboard",
+       "paramtype": "uint64"
+      },
+      {
+       "paramname": "eLeaderboardUploadScoreMethod",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nScore",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pScoreDetails",
+       "paramtype": "const int32 *"
+      },
+      {
+       "paramname": "cScoreDetailsCount",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetNumberOfCurrentPlayers",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": []
+    }
+   ]
+  },
+  {
+   "classname": "ISteamApps",
+   "version_string": "STEAMAPPS_INTERFACE_VERSION003",
+   "methods": [
+    {
+     "methodname": "BIsSubscribed",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "BIsLowViolence",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "BIsCybercafe",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "BIsVACBanned",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "GetCurrentGameLanguage",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": []
+    },
+    {
+     "methodname": "GetAvailableGameLanguages",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": []
+    },
+    {
+     "methodname": "BIsSubscribedApp",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "appID",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "BIsDlcInstalled",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "appID",
+       "paramtype": "uint32"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamNetworking",
+   "version_string": "SteamNetworking003",
+   "methods": [
+    {
+     "methodname": "SendP2PPacket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDRemote",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pubData",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cubData",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "eP2PSendType",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "IsP2PPacketAvailable",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "ReadP2PPacket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pubDest",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubDest",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "psteamIDRemote",
+       "paramtype": "CSteamID *"
+      }
+     ]
+    },
+    {
+     "methodname": "AcceptP2PSessionWithUser",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDRemote",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "CloseP2PSessionWithUser",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDRemote",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetP2PSessionState",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDRemote",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pConnectionState",
+       "paramtype": "P2PSessionState_t *"
+      }
+     ]
+    },
+    {
+     "methodname": "CreateListenSocket",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "nVirtualP2PPort",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "nIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "bAllowUseOfPacketRelay",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "CreateP2PConnectionSocket",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "steamIDTarget",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "nVirtualPort",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "nTimeoutSec",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "bAllowUseOfPacketRelay",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "CreateConnectionSocket",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "nIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "nTimeoutSec",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "DestroySocket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "bNotifyRemoteEnd",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "DestroyListenSocket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "bNotifyRemoteEnd",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "SendDataOnSocket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pubData",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubData",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "bReliable",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "IsDataAvailableOnSocket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "RetrieveDataFromSocket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pubDest",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubDest",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "IsDataAvailable",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hListenSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "phSocket",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "RetrieveData",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hListenSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pubDest",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubDest",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "phSocket",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetSocketInfo",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pSteamIDRemote",
+       "paramtype": "CSteamID *"
+      },
+      {
+       "paramname": "peSocketStatus",
+       "paramtype": "int32 *"
+      },
+      {
+       "paramname": "punIPRemote",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "punPortRemote",
+       "paramtype": "uint16 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetListenSocketInfo",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hListenSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pnIP",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pnPort",
+       "paramtype": "uint16 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetSocketConnectionType",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetMaxPacketSize",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamNetworking",
+   "version_string": "SteamNetworking004",
+   "methods": [
+    {
+     "methodname": "SendP2PPacket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDRemote",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pubData",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cubData",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "eP2PSendType",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nVirtualPort",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "IsP2PPacketAvailable",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "nVirtualPort",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "ReadP2PPacket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pubDest",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubDest",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "psteamIDRemote",
+       "paramtype": "CSteamID *"
+      },
+      {
+       "paramname": "nVirtualPort",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "AcceptP2PSessionWithUser",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDRemote",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "CloseP2PSessionWithUser",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDRemote",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetP2PSessionState",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDRemote",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pConnectionState",
+       "paramtype": "P2PSessionState_t *"
+      }
+     ]
+    },
+    {
+     "methodname": "CreateListenSocket",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "nVirtualP2PPort",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "nIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "bAllowUseOfPacketRelay",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "CreateP2PConnectionSocket",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "steamIDTarget",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "nVirtualPort",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "nTimeoutSec",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "bAllowUseOfPacketRelay",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "CreateConnectionSocket",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "nIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "nPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "nTimeoutSec",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "DestroySocket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "bNotifyRemoteEnd",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "DestroyListenSocket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "bNotifyRemoteEnd",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "SendDataOnSocket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pubData",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubData",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "bReliable",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "IsDataAvailableOnSocket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "RetrieveDataFromSocket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pubDest",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubDest",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "IsDataAvailable",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hListenSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "phSocket",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "RetrieveData",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hListenSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pubDest",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubDest",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pcubMsgSize",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "phSocket",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetSocketInfo",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pSteamIDRemote",
+       "paramtype": "CSteamID *"
+      },
+      {
+       "paramname": "peSocketStatus",
+       "paramtype": "int32 *"
+      },
+      {
+       "paramname": "punIPRemote",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "punPortRemote",
+       "paramtype": "uint16 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetListenSocketInfo",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "hListenSocket",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pnIP",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pnPort",
+       "paramtype": "uint16 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetSocketConnectionType",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetMaxPacketSize",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "hSocket",
+       "paramtype": "uint32"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamRemoteStorage",
+   "version_string": "STEAMREMOTESTORAGE_INTERFACE_VERSION002",
+   "methods": [
+    {
+     "methodname": "FileWrite",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchFile",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pvData",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cubData",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFileSize",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "pchFile",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "FileRead",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "pchFile",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pvData",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cubDataToRead",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "FileExists",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pchFile",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetFileCount",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": []
+    },
+    {
+     "methodname": "GetFileNameAndSize",
+     "methodname_flat": null,
+     "returntype": "const char *",
+     "params": [
+      {
+       "paramname": "iFile",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pnFileSizeInBytes",
+       "paramtype": "int32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetQuota",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pnTotalBytes",
+       "paramtype": "int32 *"
+      },
+      {
+       "paramname": "puAvailableBytes",
+       "paramtype": "int32 *"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamGameServer",
+   "version_string": "SteamGameServer009",
+   "methods": [
+    {
+     "methodname": "LogOn",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "LogOff",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "BLoggedOn",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "BSecure",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "GetSteamID",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": []
+    },
+    {
+     "methodname": "SendUserConnectAndAuthenticate",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "unIPClient",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pvAuthBlob",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cubAuthBlobSize",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pSteamIDUser",
+       "paramtype": "CSteamID *"
+      }
+     ]
+    },
+    {
+     "methodname": "CreateUnauthenticatedUserConnection",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": []
+    },
+    {
+     "methodname": "SendUserDisconnect",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "BUpdateUserData",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchPlayerName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "uScore",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "BSetServerType",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "unServerFlags",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "unGameIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "unGamePort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "unSpectatorPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "usQueryPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "pchGameDir",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "bLANMode",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "UpdateServerStatus",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "cPlayers",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "cPlayersMax",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "cBotPlayers",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchServerName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pSpectatorServerName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pchMapName",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "UpdateSpectatorPort",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "unSpectatorPort",
+       "paramtype": "uint16"
+      }
+     ]
+    },
+    {
+     "methodname": "SetGameType",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchGameType",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "BGetUserAchievementStatus",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchAchievementName",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetGameplayStats",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "RequestUserGroupStatus",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "steamIDGroup",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetPublicIP",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "SetGameData",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchGameData",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "UserHasLicenseForApp",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "appID",
+       "paramtype": "uint32"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamGameServer",
+   "version_string": "SteamGameServer010",
+   "methods": [
+    {
+     "methodname": "LogOn",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "LogOff",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "BLoggedOn",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "BSecure",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "GetSteamID",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": []
+    },
+    {
+     "methodname": "SendUserConnectAndAuthenticate",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "unIPClient",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pvAuthBlob",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cubAuthBlobSize",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "pSteamIDUser",
+       "paramtype": "CSteamID *"
+      }
+     ]
+    },
+    {
+     "methodname": "CreateUnauthenticatedUserConnection",
+     "methodname_flat": null,
+     "returntype": "CSteamID",
+     "params": []
+    },
+    {
+     "methodname": "SendUserDisconnect",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "BUpdateUserData",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "pchPlayerName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "uScore",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "BSetServerType",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "unServerFlags",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "unGameIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "unGamePort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "unSpectatorPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "usQueryPort",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "pchGameDir",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pchVersion",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "bLANMode",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "UpdateServerStatus",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "cPlayers",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "cPlayersMax",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "cBotPlayers",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pchServerName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pSpectatorServerName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pchMapName",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "UpdateSpectatorPort",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "unSpectatorPort",
+       "paramtype": "uint16"
+      }
+     ]
+    },
+    {
+     "methodname": "SetGameTags",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchGameTags",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetGameplayStats",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "GetServerReputation",
+     "methodname_flat": null,
+     "returntype": "uint64",
+     "params": []
+    },
+    {
+     "methodname": "RequestUserGroupStatus",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "steamIDUser",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "steamIDGroup",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "GetPublicIP",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": []
+    },
+    {
+     "methodname": "SetGameData",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pchGameData",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "UserHasLicenseForApp",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      },
+      {
+       "paramname": "appID",
+       "paramtype": "uint32"
+      }
+     ]
+    },
+    {
+     "methodname": "GetAuthSessionTicket",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "pTicket",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbMaxTicket",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pcbTicket",
+       "paramtype": "uint32 *"
+      }
+     ]
+    },
+    {
+     "methodname": "BeginAuthSession",
+     "methodname_flat": null,
+     "returntype": "uint32",
+     "params": [
+      {
+       "paramname": "pAuthTicket",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cbAuthTicket",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "EndAuthSession",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "steamID",
+       "paramtype": "CSteamID"
+      }
+     ]
+    },
+    {
+     "methodname": "CancelAuthTicket",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "hAuthTicket",
+       "paramtype": "uint32"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "classname": "ISteamMasterServerUpdater",
+   "version_string": "SteamMasterServerUpdater001",
+   "methods": [
+    {
+     "methodname": "SetActive",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "bActive",
+       "paramtype": "bool"
+      }
+     ]
+    },
+    {
+     "methodname": "SetHeartbeatInterval",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "iHeartbeatInterval",
+       "paramtype": "int32"
+      }
+     ]
+    },
+    {
+     "methodname": "HandleIncomingPacket",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pData",
+       "paramtype": "const void *"
+      },
+      {
+       "paramname": "cbData",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "srcIP",
+       "paramtype": "uint32"
+      },
+      {
+       "paramname": "srcPort",
+       "paramtype": "uint16"
+      }
+     ]
+    },
+    {
+     "methodname": "GetNextOutgoingPacket",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "pOut",
+       "paramtype": "void *"
+      },
+      {
+       "paramname": "cbMaxOut",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pNetAdr",
+       "paramtype": "uint32 *"
+      },
+      {
+       "paramname": "pPort",
+       "paramtype": "uint16 *"
+      }
+     ]
+    },
+    {
+     "methodname": "SetBasicServerData",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "nProtocolVersion",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "bDedicatedServer",
+       "paramtype": "bool"
+      },
+      {
+       "paramname": "pRegionName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pProductName",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "nMaxReportedClients",
+       "paramtype": "uint16"
+      },
+      {
+       "paramname": "bPasswordProtected",
+       "paramtype": "bool"
+      },
+      {
+       "paramname": "pGameDescription",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "ClearAllKeyValues",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "SetKeyValue",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": [
+      {
+       "paramname": "pKey",
+       "paramtype": "const char *"
+      },
+      {
+       "paramname": "pValue",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "NotifyShutdown",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "WasRestartRequested",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": []
+    },
+    {
+     "methodname": "ForceHeartbeat",
+     "methodname_flat": null,
+     "returntype": "void",
+     "params": []
+    },
+    {
+     "methodname": "AddMasterServer",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pServerAddress",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "RemoveMasterServer",
+     "methodname_flat": null,
+     "returntype": "bool",
+     "params": [
+      {
+       "paramname": "pServerAddress",
+       "paramtype": "const char *"
+      }
+     ]
+    },
+    {
+     "methodname": "GetNumMasterServers",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": []
+    },
+    {
+     "methodname": "GetMasterServerAddress",
+     "methodname_flat": null,
+     "returntype": "int32",
+     "params": [
+      {
+       "paramname": "iServer",
+       "paramtype": "int32"
+      },
+      {
+       "paramname": "pOut",
+       "paramtype": "char *"
+      },
+      {
+       "paramname": "outBufferSize",
+       "paramtype": "int32"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

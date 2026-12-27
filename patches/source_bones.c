@@ -1,5 +1,5 @@
 // Source engine (Half-Life 2 with its episodes and Lost Coast, Half-Life: Source, Portal,
-// Counter-Strike: Source, Team Fortress 2): the poses of the characters.
+// Counter-Strike: Source, Team Fortress 2, Left 4 Dead 1 and 2): the poses of the characters.
 //
 // The game can work out the bones of the models it drew in the last frame on its other
 // threads, before the main thread needs them. The setting for that is hidden and off. And
@@ -19,9 +19,9 @@ static const char *const functions[][2] = {
 	{ "__Z15QuaternionScaleRK10QuaternionfRS_", "_quaternion_scale" },
 	{ "__Z19QuaternionNormalizeR10Quaternion", "_quaternion_normalize" },
 	{ "__Z15AngleQuaternionRK11RadianEulerR10Quaternion", "_angle_quaternion" },
-	{ "__Z9V_stricmpPKcS0_", "_compare_no_case" },
+	{ "__Z9V_stricmpPKcS0_", "_compare_no_case" },	// not in Left 4 Dead
 };
-enum { FUNCTIONS = sizeof functions / sizeof *functions };
+enum { FUNCTIONS = sizeof functions / sizeof *functions, LETTERS = FUNCTIONS - 1 };
 
 #ifdef CHECK_PATCHES
 #include <math.h>
@@ -29,7 +29,7 @@ enum { FUNCTIONS = sizeof functions / sizeof *functions };
 // the game's function and ours, with many quaternions
 static void compare(int which, g32 game, g32 ours)
 {
-	if (which == FUNCTIONS - 1) return;		// letters
+	if (which == LETTERS) return;
 	const g32 at = low_pages(4096, PROT_READ | PROT_WRITE);
 	float *q = G2H(at), worst = 0;		// a, b, the result, the other result
 	int bad = 0, n = 50000;
@@ -146,19 +146,13 @@ static void t_note_ground(uint32_t *args, struct hres *r)
 }
 static struct hfn h_note_ground = R("CInput::AddIKGroundContactInfo (mac32 patch)", t_note_ground);
 
-static int apply(struct image *img)
+static int apply_math(struct image *img)
 {
-	static const uint8_t is_on[] = { 0x83, 0x78, 0x30, 0x00, 0x0f, 0x95 };	// cmpl $0, 0x30(%eax); setne
-	const g32 setup = macho_local_sym(img, "__ZN15C_BaseAnimating17ThreadedBoneSetupEv");
-	uint8_t *test = setup ? memmem(G2H(setup), 0x30, is_on, sizeof is_on) : NULL;
 	g32 game[FUNCTIONS], ours[FUNCTIONS];
-	if (!test) return 0;
-	static const char note[] = "__ZN6CInput22AddIKGroundContactInfoEiff";
-	if (macho_local_sym(img, note) && !(note_ground = patch_take_over(img, note, &h_note_ground))) return 0;
 	for (int i = 0; i < FUNCTIONS; i++) {
 		game[i] = macho_local_sym(img, functions[i][0]);
 		ours[i] = fastlibc_code_for(functions[i][1], NULL);
-		if (!game[i] || !ours[i]) return 0;
+		if ((!game[i] && i != LETTERS) || !ours[i]) return 0;
 	}
 #ifdef CHECK_PATCHES
 	// the library's code cannot run yet while it is being changed
@@ -172,11 +166,24 @@ static int apply(struct image *img)
 	mprotect(G2H(low), all, PROT_READ | PROT_WRITE);
 #endif
 	for (int i = 0; i < FUNCTIONS; i++) {
+		if (!game[i]) continue;
 		const g32 rel = ours[i] - (game[i] + 5);
 		uint8_t *p = G2H(game[i]);
 		p[0] = 0xe9;
 		memcpy(p + 1, &rel, 4);
 	}
+	return 1;
+}
+
+static int apply(struct image *img)
+{
+	static const uint8_t is_on[] = { 0x83, 0x78, 0x30, 0x00, 0x0f, 0x95 };	// cmpl $0, 0x30(%eax); setne
+	const g32 setup = macho_local_sym(img, "__ZN15C_BaseAnimating17ThreadedBoneSetupEv");
+	uint8_t *test = setup ? memmem(G2H(setup), 0x40, is_on, sizeof is_on) : NULL;
+	if (!test) return 0;
+	static const char note[] = "__ZN6CInput22AddIKGroundContactInfoEiff";
+	if (macho_local_sym(img, note) && !(note_ground = patch_take_over(img, note, &h_note_ground))) return 0;
+	if (!apply_math(img)) return 0;
 	test[3] = 0x7f;		// compared with a number the setting never has
 	return apply_early(img);
 }
@@ -194,3 +201,12 @@ BONES(patch_hl1_bones, "c8643886ce39eafe83bd66878df1e497070ef211634409f6c24e40d8
 BONES(patch_hl2mp_bones, "3a93b2de78d072ec67d46ec8ab8434981ae3a17b3612072401a645c17dda6d74", "Half-Life 2: Deathmatch");
 BONES(patch_dods_bones, "6cd9c87a0190791fc086819b2faf1c5a5375d2ef93bfaf85b8142ded1d1af11d", "Day of Defeat: Source");
 BONES(patch_hl1mp_bones, "273facea53abb860e594ab8525e80375f1061276285723f2c3635dc05063d0b2", "Half-Life Deathmatch: Source");
+BONES(patch_l4d_bones, "bf009f1936c7824b7e17c2dd61d875da5281e19e6df41c75a69c5d462105487b", "Left 4 Dead");
+BONES(patch_l4d2_bones, "36958b05413ad9a081efaad3996d8d329e6b6988e3e10730c5b4a153812036a7", "Left 4 Dead 2");
+
+// The server in the same process works out poses too, for every infected that is shot at
+#define POSES(name, hash, title) \
+	const struct guest_patch name = { .library = "server.dylib", .sha256 = hash, .game = title, \
+		.what = "poses without x87", .apply = apply_math }
+POSES(patch_l4d_poses, "1ee9664a23de6694c0fb080ea8ff40c9476394f897daecb0fd5ec2da912faa7e", "Left 4 Dead");
+POSES(patch_l4d2_poses, "a58eafe38554b7a3d5b4e177b838652c8ceb9ec22b48e202302991fdaa98dfb7", "Left 4 Dead 2");

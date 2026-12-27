@@ -118,6 +118,9 @@ cmd_run() {
 			[ "$info" = "$mod" ] || others+=("$info")
 		done
 		[ ${#others[@]} = 1 ] && mod=${others[0]}
+		for info in left4dead left4dead2; do	# the others are its add-ons
+			[ -e "$path/$info/gameinfo.txt" ] && mod=$info
+		done
 		mod=${MOD:-$mod}			# MOD=<folder> picks the game folder by hand
 		[ -d "$path/$mod" ] || mod=''
 		lib=.
@@ -156,6 +159,8 @@ cmd_run() {
 	# Source multiplayer games: a server of your own runs beside the drawing instead of in turn with it
 	case "$kind:$(basename "$exe"):$mod" in
 	steam:hl2_osx:tf | steam:hl2_osx:cstrike | steam:hl2_osx:dod | steam:hl2_osx:hl2mp | steam:hl2_osx:hl1mp) cmdline+=(+host_thread_mode 2) ;;
+	# without this its launcher adds -insecure, and a warning about that covers the game
+	steam:hl2_osx:left4dead2) cmdline+=(-steam) ;;
 	esac
 	local extra
 	extra=$(conf_get args)

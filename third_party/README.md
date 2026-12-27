@@ -8,6 +8,10 @@
 
   Their MIT license and copyright notice are in `LICENSE-Steamworks.NET.txt`.
 
+- `steam_api_old.json`: the Steam interfaces of 2009 and 2010 that Left 4 Dead uses. Names,
+  order and types of the methods, written by `tools/gen_steam_old.py` from the tables in
+  [Proton](https://github.com/ValveSoftware/Proton) 9.0 (`lsteamclient`).
+
 - `guest/cxxrt/build.sh` and `build-libcxx.sh` build LLVM's libunwind, libc++abi and
   libc++ (llvmorg-17.0.6, Apache-2.0 WITH LLVM-exception) for i386 from the sources
   that `tools/get-llvm.sh` fetches. None are kept in this repository.
