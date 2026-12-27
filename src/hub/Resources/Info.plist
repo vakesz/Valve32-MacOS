@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>com.vakesz.valve32</string>
+	<key>CFBundleName</key><string>Valve32</string>
+	<key>CFBundleDisplayName</key><string>Valve32</string>
+	<key>CFBundleExecutable</key><string>Valve32</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>LSMinimumSystemVersion</key><string>15.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.games</string>
+	<key>NSDesktopFolderUsageDescription</key><string>Valve32 removes the icons that Steam puts there when it installs a game, and makes shortcuts when you ask for one.</string>
+	<key>NSHumanReadableCopyright</key><string>GNU General Public License, version 3 or later</string>
+</dict>
+</plist>

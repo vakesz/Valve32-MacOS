@@ -1,0 +1,15 @@
+# Keep the correctness and safety rules; switch off only rules that police
+# naming, size and layout. `make check` runs this with --strict.
+disabled_rules:
+  - line_length
+  - type_name
+  - identifier_name
+  - todo
+  - nesting
+  - large_tuple
+  - type_body_length
+  - function_parameter_count
+  - cyclomatic_complexity
+
+excluded:
+  - .build
