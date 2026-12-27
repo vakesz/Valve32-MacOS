@@ -27,7 +27,12 @@
 static pthread_mutex_t create_lock = PTHREAD_MUTEX_INITIALIZER;
 
 // Guest pthread_t is a pointer to this record; guest/fastlibc.c knows its layout.
-struct gthread { uint64_t host; uint32_t retval; g32 fn; };	// fn: start routine, for logs
+struct gthread {
+	uint64_t host;
+	uint32_t retval;
+	g32 fn;			// start routine, for logs
+	int32_t policy, priority;	// what the program set, 0: nothing yet
+};
 static __thread g32 self_rec;
 
 static g32 thread_record(pthread_t t)
@@ -315,6 +320,7 @@ static void create_thread(uint32_t *args, struct hres *r, int suspended_start)
 	pthread_attr_t ha;
 	pthread_attr_init(&ha);
 	pthread_attr_setdetachstate(&ha, detach);
+	pthread_attr_set_qos_class_np(&ha, QOS_CLASS_USER_INTERACTIVE, 0);	// the frame waits for its helpers
 	pthread_t t;
 	g32 rec = s->rec;
 	dispatch_semaphore_t go = s->go;	// the new thread frees s as soon as it starts
@@ -346,19 +352,26 @@ static void t_self(uint32_t *args, struct hres *r)
 }
 static void t_equal(uint32_t *args, struct hres *r) { RET(A(0) == A(1) || (A(0) && A(1) && rec_host(A(0)) == rec_host(A(1)))); }	// 0 = "no thread" (NSPR)
 static void t_kill(uint32_t *args, struct hres *r) { RET(pthread_kill(rec_host(A(0)), (int)A(1))); }
+// Source gives a thread the numbers of Windows: while the main thread reads a file it wants
+// to be "2", the highest there and next to nothing here, where any other program then runs
+// before it. And a thread with a number of its own is no longer interactive for macOS, even
+// when the old number is back. So the numbers are only remembered.
 static void t_getschedparam(uint32_t *args, struct hres *r)
 {
+	const struct gthread *t = G2H(A(0));
 	int pol;
 	struct sched_param sp;
 	int rc = pthread_getschedparam(rec_host(A(0)), &pol, &sp);
+	if (!rc && t->policy) pol = t->policy, sp.sched_priority = t->priority;
 	if (!rc) { *(int32_t *)G2H(A(1)) = pol; memcpy(G2H(A(2)), &sp, 8); }
 	RET(rc);
 }
 static void t_setschedparam(uint32_t *args, struct hres *r)
 {
-	struct sched_param sp;
-	memcpy(&sp, G2H(A(2)), 8);
-	RET(pthread_setschedparam(rec_host(A(0)), (int)A(1), &sp));
+	struct gthread *t = G2H(A(0));
+	t->policy = (int32_t)A(1);
+	memcpy(&t->priority, G2H(A(2)), 4);
+	RET(0);
 }
 static void t_mach_thread_np(uint32_t *args, struct hres *r) { RET(pthread_mach_thread_np(rec_host(A(0)))); }
 static void t_setname_np(uint32_t *args, struct hres *r) { RET(pthread_setname_np(G2H(A(0)))); }

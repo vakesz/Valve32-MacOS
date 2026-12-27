@@ -47,6 +47,10 @@ the overview.
   from a cache each thread has (`src/lowmem.c`), all without a mode switch. A
   mutex lives in the guest's own object (`struct gmutex` in `src/pthread.c`). The
   host does the waiting and everything unusual.
+- All threads of a program are interactive for macOS, and priorities it sets are only
+  remembered (`t_setschedparam` in `src/pthread.c`). Source would give its main thread the
+  priority 2 while it reads a file: the highest on Windows, but behind every other program
+  on a Mac. On a busy one the games then hung while loading.
 - A write to a page that holds 32-bit code makes Rosetta translate the page
   again. Keep data off such pages.
 
