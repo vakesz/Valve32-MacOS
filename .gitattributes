@@ -1,0 +1,5 @@
+# Text files are stored with LF.
+* text=auto eol=lf
+
+# Interface descriptions and other generated or foreign files; collapse them in pull requests.
+third_party/*.json linguist-vendored

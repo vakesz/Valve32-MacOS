@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Security report
+    url: https://github.com/vakesz/Valve32-MacOS/security/policy
+    about: Report a vulnerability privately. Do not open a public issue for it.

@@ -1,136 +1,94 @@
-# Build Mac32.app and publish it as a GitHub release.
-#
-# Every push to main replaces the download of the release "Latest build"
-# (tag "latest"), so its link stays the same.
-# Push a tag like v0.2 to build and publish release 0.2:
-#   git tag v0.2 && git push origin v0.2
-# Run it by hand (Actions > Release > Run workflow) to build without
-# publishing; the zip is kept as a workflow artifact for a week.
+# Builds Valve32.app, and publishes it when main has a version that is not released yet: raising
+# VERSION in a pull request makes a release once it is merged. Pull requests and runs started by
+# hand only build. Actions are pinned by SHA; the comment names the release.
 name: Release
-
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+  pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
-# One build at a time, so an older one never replaces a newer one. Of the pushes
-# that come in meanwhile, the last is built.
 concurrency:
-  group: release-${{ github.ref }}
-
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# Two jobs, so that none both runs code of the repository and may write to it.
 jobs:
   build:
     runs-on: xcode-27
+    timeout-minutes: 60
     env:
       # The oldest macOS the app starts on; without it, the version of the runner
       MACOSX_DEPLOYMENT_TARGET: "15.0"
-      LLVM: ${{ github.workspace }}/.deps/llvm-project
-      CCTOOLS: ${{ github.workspace }}/.deps/cctools-port
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Pick the version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the version
         id: version
-        run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then v=${GITHUB_REF_NAME#v}
-          else v=0.0.0-dev.$(git rev-parse --short HEAD); fi
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          echo "Building mac32 $v"
-
+        run: echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
       - name: Cache the LLVM sources and the linker
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .deps
-          key: deps-${{ runner.arch }}-${{ hashFiles('tools/get-llvm.sh', 'tools/get-ld64.sh') }}
-
+          key: deps-${{ runner.arch }}-${{ hashFiles('scripts/get-llvm.sh', 'scripts/get-ld64.sh') }}
       - name: Fetch the LLVM sources
-        run: tools/get-llvm.sh
-
-      - name: Build a linker for i386 if Xcode's has lost it
-        run: tools/get-ld64.sh
-
+        run: scripts/get-llvm.sh
+      - name: Build a linker for i386
+        run: scripts/get-ld64.sh
       - name: Build
-        run: make -j"$(sysctl -n hw.ncpu)" VERSION=${{ steps.version.outputs.version }}
-
-      # mac32 is x86_64 code; arm64 runners need Rosetta 2 to run it
+        run: make dist
+      # The engine is x86_64 code
       - name: Install Rosetta 2
         run: arch -x86_64 /usr/bin/true 2>/dev/null || softwareupdate --install-rosetta --agree-to-license
-
+      # Without its OpenGL part: the runner has no graphics
       - name: Self-test
-        run: Mac32.app/Contents/Resources/mac32 selftest
-
-      - name: Package
-        run: make dist VERSION=${{ steps.version.outputs.version }}
-
-      - uses: actions/upload-artifact@v7
+        run: |
+          engine="build/Valve32.app/Contents/Helpers/Valve32 Engine.app/Contents/MacOS"
+          "$engine/valve32-engine" --selftest "$engine/guest/selftest.dylib"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mac32-${{ steps.version.outputs.version }}-macos
-          path: |
-            dist/*.zip
-            dist/*.sha256
+          name: Valve32
+          path: build/dist/*
+          if-no-files-found: error
           retention-days: 7
 
   publish:
     needs: build
     if: github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: mac32-${{ needs.build.outputs.version }}-macos
+          name: Valve32
           path: dist
-
-      - name: Publish the release
+      - name: Publish the version if it is new
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          zip=mac32-$VERSION-macos.zip
-          if [ "$GITHUB_REF_TYPE" = branch ]; then
-            zip=mac32-latest-macos.zip
-            mv "dist/mac32-$VERSION-macos.zip" "dist/$zip"
-            rm "dist/mac32-$VERSION-macos.zip.sha256"
-            (cd dist && sha256sum "$zip" > "$zip.sha256")
+          set -euo pipefail
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "v$VERSION is already published."
+            exit
           fi
+          (cd dist && sha256sum -c "Valve32-$VERSION.app.zip.sha256")
           cat > notes.md <<EOF
           ## Install
 
-          1. Download \`$zip\` and unzip it.
-          2. Move \`Mac32.app\` to Applications.
-          3. The app is not notarized, so macOS blocks it the first time. Try to
-             open it, then choose Open Anyway in System Settings > Privacy & Security, or run:
-             \`xattr -dr com.apple.quarantine /Applications/Mac32.app\`
-          4. Open \`Mac32.app\` and pick a 32-bit app, or put the \`mac32\` command on
-             your PATH:
-             \`sudo mkdir -p /usr/local/bin && sudo ln -sf /Applications/Mac32.app/Contents/Resources/mac32 /usr/local/bin/mac32\`
+          1. Download \`Valve32-$VERSION.app.zip\`, unzip it and move **Valve32.app** to Applications.
+          2. Open it. macOS blocks it the first time, because it is not notarized: choose **Open Anyway**
+             in System Settings > Privacy & Security.
 
-          Needs macOS 15 or newer, on an Apple Silicon Mac with Rosetta 2 or an Intel Mac.
-          Tested on macOS 27 only. See the
-          [README](https://github.com/$GITHUB_REPOSITORY#readme) for which apps run.
+          Needs macOS 15 or newer and Steam. See the
+          [README](https://github.com/$GITHUB_REPOSITORY#readme) for the games.
 
           EOF
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            prerelease=
-            case "$VERSION" in *-*) prerelease=--prerelease ;; esac
-            gh release create "$GITHUB_REF_NAME" dist/* --verify-tag $prerelease \
-              --title "mac32 $VERSION" --notes-file notes.md --generate-notes
-            exit
-          fi
-          echo "Built from $GITHUB_SHA." >> notes.md
-          if gh release view latest > /dev/null 2>&1; then
-            gh release upload latest dist/* --clobber
-            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$GITHUB_SHA" -F force=true > /dev/null
-            gh release edit latest --notes-file notes.md
-          else
-            gh release create latest dist/* --target "$GITHUB_SHA" --latest=false \
-              --title "Latest build" --notes-file notes.md
-          fi
+          gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --latest \
+            --title "Valve32 $VERSION" --notes-file notes.md --generate-notes

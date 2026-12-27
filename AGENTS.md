@@ -1,4 +1,4 @@
-# Mac32 agent guide
+# Valve32 agent guide
 
 ## Goal and environment
 
@@ -36,12 +36,14 @@
 
 ## Build and install
 
-- Use `make app`, relevant parity tests, and `bin/mac32 selftest gl` on the signed build. Xcode 27 cannot link i386: run `tools/get-llvm.sh` and `tools/get-ld64.sh` once, and `make` links the libraries in `guest/` with that linker. They are never committed, and neither is `src/fastlibc.h`, which `make` compiles from `guest/fastlibc.c`.
-- Every push to `main` publishes a new download (`.github/workflows/release.yml`), so push only tested work and check that the run passes.
-- Install only verified work. Replace `/Applications/Mac32.app` with the tested bundle and keep no backup copies of it on this Mac (git can rebuild any version), verify signature and binary identity, and confirm the desktop CS launcher uses it. Never leave a copied executable unsigned.
+- Layout: `src/engine` runs 32-bit code, `src/patches` changes single games, `src/guest` holds 32-bit libraries, `src/hub` the app and the developer command `build/valve32`. `config/games.json` is the one list of games.
+- Run `scripts/get-llvm.sh` and `scripts/get-ld64.sh` once: Xcode 27 cannot link i386. Then use `make app`, `make check`, `make selftest` on the signed build, and the parity tests that fit the change (`make parity` runs all). `docs/building.md` and `docs/testing.md` have the details. Built libraries and `src/engine/fastlibc.h` are never committed.
+- `main` takes changes through pull requests only. A merge that raises `VERSION` publishes that version (`.github/workflows/release.yml`), so merge only tested work and check that the run passes.
+- Install only verified work with `make install`. Keep no backup copies of `/Applications/Valve32.app` on this Mac (git can rebuild any version), and verify its signature and that it is the tested build. Never leave a copied executable unsigned.
+- Requests to Steam must stay in the background: no dialog, no window, no icons left behind (`src/hub/Sources/Valve32Kit/Steam.swift`).
 
 ## Instructions
 
-`docs/internals.md` describes the engine and the patches. A new game with online play also needs its values in `network_values` in `bin/mac32` and in the table of "Network settings" there. Documents say how things are now: update them with the change that makes them wrong, and leave history to git.
+`docs/engine.md` describes the engine, `docs/games.md` the patches and network settings, `docs/hub-app.md` the app. A new game goes into `config/games.json`; then run `scripts/check-games.py --write`. Documents say how things are now: update them with the change that makes them wrong, and leave history to git.
 
-`AGENTS.md` is canonical. Alternate agent filenames and `docs/optimization-index.md` are symlinks. Edit this file only to update the shared guide.
+`AGENTS.md` is canonical. Alternate agent filenames are symlinks. Edit this file only to update the shared guide.
