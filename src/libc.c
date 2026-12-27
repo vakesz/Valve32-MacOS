@@ -708,7 +708,7 @@ static struct hfn libc[] = {
 	R("_gmtime_r", t_gmtime_r), R("_localtime_r", t_localtime_r),
 	R("_mktime", t_mktime), R("_timegm", t_timegm), R("_asctime", t_asctime),
 	R("_strftime", t_strftime), R("_nanosleep", t_nanosleep),
-	G("_mach_absolute_time", mach_absolute_time, "l:"),
+	R("_mach_absolute_time", t_mach_absolute_time),
 	G("_mach_timebase_info", mach_timebase_info, "i:p"),
 	// sysctl
 	R("_sysctl", t_sysctl), R("_sysctlbyname", t_sysctlbyname),

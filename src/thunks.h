@@ -24,6 +24,7 @@ struct hfn {
 
 void thunk_register(struct hfn *list, size_t n);
 void gl_buffer_bound(uint32_t target, uint32_t buf);	// gl_special.c: what it remembers of buffers
+void gl_buffer_written(g32 at, uint32_t size);		// ...: guest code wrote there after unmapping it
 void gl_buffer_bindings_unknown(void);
 void gl_made_current(void *context);
 extern void *gl_last_context;			// the CGL context the program last made current
@@ -31,6 +32,7 @@ extern uint32_t files_created;			// counts files the program may have made or re
 g32 hfn_stub(struct hfn *f);				// a stub for a dynamically made entry
 g32 fastlibc_code_for(const char *name, g32 (*stub)(struct hfn *));	// leaf libc calls as guest code (fastlibc.c)
 g32 fastlibc_wrap(const char *name, g32 (*stub)(struct hfn *), g32 fallback);
+void t_mach_absolute_time(uint32_t *args, struct hres *r);
 int fastlibc_test(void);
 const char *fastlibc_name(g32 at, g32 *offset);
 int pthread_test(void);
@@ -63,6 +65,7 @@ void thunks_cg_init(void);
 void thunks_cf_init(void);
 void thunks_carbon_init(void);
 void thunks_qd_init(void);
+void thunks_movie_init(void);
 
 // raw thunk helpers
 #define A(i) (args[i])

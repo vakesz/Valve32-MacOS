@@ -6,7 +6,10 @@
 #include <ctype.h>
 #include <math.h>
 #include <string.h>
+#include <mach/mach_time.h>
 #include <sys/mman.h>
+#include <unistd.h>
+#include <x86intrin.h>
 #include <wchar.h>
 #include "fastlibc.h"
 #include "../patches/bone_math.h"
@@ -294,11 +297,65 @@ static g32 thread_word(const char *name, g32 host)
 	return at;
 }
 
+// The clock. Source's particles read it before and after everything they do, thousands of
+// times per frame. rdtsc counts the same nanoseconds from another start, so 32-bit code can
+// answer. But rdtsc also counts while the Mac sleeps. So a second after the last look, or
+// after a sleep, host answers, and says anew where the two stand.
+static struct { uint64_t looked, apart; } *clocks;	// what rdtsc said then; how far it is ahead
+void t_mach_absolute_time(uint32_t *args, struct hres *r)
+{
+	(void)args;
+	uint64_t now, ticks, tries = 0;
+	do now = mach_absolute_time(), ticks = __rdtsc();
+	while (mach_absolute_time() - now > 1000 && ++tries < 100);	// interrupted in between
+	r->rax = now;
+	if (!clocks || tries == 100) return;
+	const int64_t moved = (int64_t)(ticks - now) - (int64_t)clocks->apart;
+	if (moved > 1000000 || moved < -1000000) __atomic_store_n(&clocks->apart, ticks - now, __ATOMIC_SEQ_CST);
+	__atomic_store_n(&clocks->looked, ticks, __ATOMIC_SEQ_CST);
+	r->rax = ticks - clocks->apart;		// what 32-bit code would say, so it never runs backwards
+}
+static g32 clock_code(g32 host)
+{
+	mach_timebase_info_data_t unit;
+	if (mach_timebase_info(&unit) || unit.numer != unit.denom) return host;
+	const g32 page = low_pages(4096, PROT_READ | PROT_WRITE | PROT_EXEC), looked = page + 128, apart = looked + 8;
+	const uint64_t a = mach_absolute_time(), ticks = __rdtsc();
+	usleep(2000);
+	const int64_t drift = (int64_t)(__rdtsc() - ticks) - (int64_t)(mach_absolute_time() - a);
+	if (drift > 500000 || drift < -500000) return host;	// not nanoseconds here
+	uint8_t code[] = {
+		0x0f, 0x31,					// rdtsc
+		0x66, 0x0f, 0x6e, 0xc0,				// movd %eax, %xmm0
+		0x66, 0x0f, 0x6e, 0xca,				// movd %edx, %xmm1
+		0x66, 0x0f, 0x62, 0xc1,				// punpckldq %xmm1, %xmm0
+		0x66, 0x0f, 0x6f, 0xc8,				// movdqa %xmm0, %xmm1
+		0xf3, 0x0f, 0x7e, 0x15, 0, 0, 0, 0,		// movq looked, %xmm2
+		0x66, 0x0f, 0xfb, 0xca,				// psubq %xmm2, %xmm1
+		0x66, 0x0f, 0x73, 0xd1, 30,			// psrlq $30, %xmm1
+		0x66, 0x0f, 0x7e, 0xc8,				// movd %xmm1, %eax
+		0x85, 0xc0,					// test %eax, %eax
+		0x0f, 0x85, 0, 0, 0, 0,				// jnz host
+		0xf3, 0x0f, 0x7e, 0x15, 0, 0, 0, 0,		// movq apart, %xmm2
+		0x66, 0x0f, 0xfb, 0xc2,				// psubq %xmm2, %xmm0
+		0x66, 0x0f, 0x7e, 0xc0,				// movd %xmm0, %eax
+		0x66, 0x0f, 0x73, 0xd0, 32,			// psrlq $32, %xmm0
+		0x66, 0x0f, 0x7e, 0xc2,				// movd %xmm0, %edx
+		0xc3,						// ret
+	};
+	const g32 rel = host - (page + 47);
+	memcpy(code + 22, &looked, 4), memcpy(code + 43, &rel, 4), memcpy(code + 51, &apart, 4);
+	memcpy(G2H(page), code, sizeof code);
+	clocks = G2H(looked);
+	return page;
+}
+
 g32 fastlibc_wrap(const char *name, g32 (*stub)(struct hfn *), g32 fallback)
 {
 	if (!strcmp(name, "_pthread_getspecific") || !strcmp(name, "_pthread_setspecific") || !strcmp(name, "_pthread_self") ||
 	    !strcmp(name, "_CGLGetCurrentContext") || !strcmp(name, "_CGLSetCurrentContext"))
 		return thread_word(name, fallback);
+	if (!strcmp(name, "_mach_absolute_time")) return clock_code(fallback);
 	static const struct { const char *name, *code; int nargs, pointer; } either[] = {
 		{ "_malloc", "_malloc", 1, 1 }, { "_free", "_free", 1, 0 },
 		{ "__Znwm", "_malloc", 1, 1 }, { "__Znam", "_malloc", 1, 1 }, { "__Znwj", "_malloc", 1, 1 }, { "__Znaj", "_malloc", 1, 1 },	// new
