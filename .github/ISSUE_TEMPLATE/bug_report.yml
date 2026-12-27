@@ -8,6 +8,7 @@ body:
         In Valve32, choose **Game > Report a Problem…**. It saves a zip with the logs, shows it in Finder and
         opens this form with the versions filled in. Drag the zip into **Problem report** below.
         For a security problem, use the security policy instead of a public issue.
+        Valve32 is not made or supported by Valve: please don't report its problems to Steam Support.
   - type: dropdown
     id: game
     attributes:
@@ -61,10 +62,27 @@ body:
       placeholder: e.g. Version 15.1 (Build 24B83), Apple M1 Pro
     validations:
       required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you installed Valve32
+      options:
+        - Release download
+        - Built from source
+    validations:
+      required: true
   - type: textarea
     id: report
     attributes:
       label: Problem report
       description: Drag the zip here. It holds a summary, the game's log and the newest crash report, without your name, home folder, Steam number and passwords. It includes the arguments you gave the game, so look at it before you post it.
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines
+      description: The lines around the problem, from game.log in the zip. The zip's copy has your private details removed.
+      render: text
     validations:
       required: false

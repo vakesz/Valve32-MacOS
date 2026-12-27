@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check config/games.json, and that the README's table and the bug report form match it.
+"""Check config/games.json, and that the README's table and the issue forms match it.
 
 With --write the table is brought up to date instead.
 """
@@ -51,8 +51,9 @@ def main():
         readme.write_text(text)
     elif text != readme.read_text():
         found.append("the table in README.md is old: run scripts/check-games.py --write")
-    form = (ROOT / ".github/ISSUE_TEMPLATE/bug_report.yml").read_text()
-    found += [f"{game['name']} is missing in bug_report.yml" for game in catalog["games"] if f'- "{game["name"]}"\n' not in form]
+    for name in ("bug_report.yml", "feature_request.yml"):
+        form = (ROOT / ".github/ISSUE_TEMPLATE" / name).read_text()
+        found += [f"{game['name']} is missing in {name}" for game in catalog["games"] if f'- "{game["name"]}"\n' not in form]
     for problem in found:
         print(f"games.json: {problem}", file=sys.stderr)
     return bool(found)
