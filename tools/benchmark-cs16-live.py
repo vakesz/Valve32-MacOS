@@ -31,7 +31,7 @@ for setting in args.cvar:
     test_cvars[match[1]] = match[2]
 root = Path(__file__).resolve().parents[1]
 args.output.mkdir(parents=True, exist_ok=True)
-helper = Path(tempfile.gettempdir()) / 'mac32-benchmark-input'
+helper = Path(tempfile.gettempdir()) / 'valve32-benchmark-input'
 subprocess.run(['swiftc', '-O', str(root/'tools/cs16-benchmark-input.swift'), '-o', str(helper)], check=True)
 results = []
 for run in range(args.runs):
@@ -42,9 +42,9 @@ for run in range(args.runs):
     log.unlink(missing_ok=True)
     frames.unlink(missing_ok=True)
     (args.output/'results.json').unlink(missing_ok=True)
-    env = dict(os.environ, MOD='cstrike', MAC32_FRAMESTATS='1', MAC32_FRAMECSV=str(frames))
+    env = dict(os.environ, VALVE32_FRAMESTATS='1', VALVE32_FRAMECSV=str(frames))
     if args.engine:
-        env['MAC32_ENGINE'] = str(args.engine.resolve())
+        env['VALVE32_ENGINE'] = str(args.engine.resolve())
     userconfig = Path.home()/'Library/Application Support/Steam/steamapps/common/Half-Life/cstrike/userconfig.cfg'
     original_userconfig = userconfig.read_bytes() if userconfig.exists() else None
     overrides = ''.join(f'\n{name} "{value}"\n' for name, value in test_cvars.items()).encode()
@@ -53,7 +53,7 @@ for run in range(args.runs):
     userconfig.write_bytes((original_userconfig or b'') + overrides + f'\nfps_override "1"\nfps_max "{args.fps_max}"\n{binds}'.encode())
     process = None
     try:
-        process = subprocess.Popen([str(root/'bin/mac32'), 'run', '--log', str(log), 'Half-Life',
+        process = subprocess.Popen([str(root/'build/valve32'), 'run', '--log', str(log), 'cs16',
             '-windowed' if args.windowed else '-fullscreen', '-width', str(args.width), '-height', str(args.height), '-nomsaa', '-insecure',
             '+ip', '127.0.0.1', '+maxplayers', '16', '+map', 'de_dust2',
             '+fps_override', '1', '+fps_max', str(args.fps_max), *args.extra,

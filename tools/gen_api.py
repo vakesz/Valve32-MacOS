@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate thunks for a C framework API, read from the macOS SDK headers:
-  tools/gen_api.py cg   -> src/cg_thunks.c  (CoreGraphics)
-  tools/gen_api.py cf   -> src/cf_thunks.c  (CoreFoundation)
+  tools/gen_api.py cg   -> src/engine/cg_thunks.c  (CoreGraphics)
+  tools/gen_api.py cf   -> src/engine/cf_thunks.c  (CoreFoundation)
 Types are mapped to call_sig codes (see thunks.c):
 
   o  CF/CG object refs        g  CGFloat           P  CGPoint/CGSize/CGVector
@@ -12,7 +12,7 @@ Types are mapped to call_sig codes (see thunks.c):
 
 Functions taking callbacks, varargs, or pointers to CGFloat/struct arrays are
 skipped (they need hand-written conversion), as are names that already have a
-hand-written thunk in src/. Run from the repo root: tools/gen_api.py cg"""
+hand-written thunk in src/engine/. Run from the repo root: tools/gen_api.py cg"""
 import glob
 import os
 import re
@@ -21,16 +21,16 @@ import sys
 from pathlib import Path
 
 FW = {
-    'cg': {'dir': 'CoreGraphics', 'macro': 'CG_EXTERN', 'prefix': 'CG', 'out': 'src/cg_thunks.c', 'table': 'cg',
+    'cg': {'dir': 'CoreGraphics', 'macro': 'CG_EXTERN', 'prefix': 'CG', 'out': 'src/engine/cg_thunks.c', 'table': 'cg',
                'include': '#include <CoreGraphics/CoreGraphics.h>'},
-    'cf': {'dir': 'CoreFoundation', 'macro': 'CF_EXPORT', 'prefix': 'CF', 'out': 'src/cf_thunks.c', 'table': 'cf',
+    'cf': {'dir': 'CoreFoundation', 'macro': 'CF_EXPORT', 'prefix': 'CF', 'out': 'src/engine/cf_thunks.c', 'table': 'cf',
                'include': '#include <CoreFoundation/CoreFoundation.h>'},
     # Carbon-era APIs (CarbonCore, LaunchServices, HIToolbox, PrintCore, SC, ...):
     # only the names in tools/wanted.txt, plus prototypes the SDK no longer has
     # (tools/carbon_protos.h)
-    'carbon': {'dir': None, 'macro': 'extern', 'prefix': r'[A-Za-z_]', 'out': 'src/carbon_thunks.c', 'table': 'carbon',
+    'carbon': {'dir': None, 'macro': 'extern', 'prefix': r'[A-Za-z_]', 'out': 'src/engine/carbon_thunks.c', 'table': 'carbon',
                    'include': '#include <Carbon/Carbon.h>\n#include <SystemConfiguration/SystemConfiguration.h>\n'
-                           '#include <ImageIO/ImageIO.h>\n#include "../tools/carbon_protos.h"'},
+                           '#include <ImageIO/ImageIO.h>\n#include "../../tools/carbon_protos.h"'},
 }
 which = sys.argv[1] if len(sys.argv) > 1 else 'cg'
 fw = FW[which]
@@ -50,9 +50,9 @@ else:
         wanted |= set(re.findall(r'\bG\("_(\w+)"', Path(fw['out']).read_text()))
 wanted_rx = re.compile(r'\b(' + '|'.join(sorted(wanted, key=len, reverse=True)) + r')\s*\(') if wanted else None
 
-# names that already have a thunk somewhere in src/ (hand-written wins)
+# names that already have a thunk somewhere in src/engine/ (hand-written wins)
 have = set()
-for f in glob.glob('src/*.c') + glob.glob('src/*.m'):
+for f in glob.glob('src/engine/*.c') + glob.glob('src/engine/*.m'):
     if f.endswith(fw['out'].split('/')[-1]):
         continue
     have |= set(re.findall(r'\b[GRD]\("_(' + fw['prefix'] + r'\w+)"', Path(f).read_text()))

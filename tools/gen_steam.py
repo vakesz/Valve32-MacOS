@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generate src/steam_ifaces.c: per Steam interface version, the methods in
-vtable order with mac32 signature strings (see thunks.c), from steam_api.json.
+"""Generate src/engine/steam_ifaces.c: per Steam interface version, the methods in
+vtable order with valve32 signature strings (see thunks.c), from steam_api.json.
 
 Arg codes:  o this, B bool, i/u 32-bit, l 64-bit (incl. CSteamID), f, d,
             p pointer passed through, F function pointer (passed as NULL),
@@ -149,5 +149,5 @@ static const struct smethod m_SteamGameStats001[] = {
 names.append('\t{ "ISteamGameCoordinator", "SteamGameCoordinator001", 3, m_SteamGameCoordinator001, 0 },')
 names.append('\t{ "ISteamGameStats", "SteamGameStats001", 13, m_SteamGameStats001, 0 },')
 out.append('const struct siface steam_ifaces[] = {\n' + '\n'.join(names) + '\n\t{ NULL, NULL, 0, NULL, 0 }\n};')
-Path('src/steam_ifaces.c').write_text('\n'.join(out) + '\n')
+Path('src/engine/steam_ifaces.c').write_text('\n'.join(out) + '\n')
 print(f'{len(names)} interfaces written', file=sys.stderr)
