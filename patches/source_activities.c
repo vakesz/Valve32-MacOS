@@ -16,7 +16,7 @@
 // CStudioHdr: +0 the model (studiohdr_t), +4 its sequences together with those of other models it includes, or 0
 enum { MODEL = 0, JOINED = 4 };
 enum { J_LIST = 8, J_COUNT = 0x14, J_MODELS = 0x64, J_STRIDE = 16, J_MODEL = 8, J_INDEX = 12 };
-enum { M_CHECKSUM = 8, M_SEQUENCES = 0xbc, M_FIRST = 0xc0, M_VERSION = 0xc4 };
+enum { M_CHECKSUM = 8, M_LENGTH = 0x4c, M_SEQUENCES = 0xbc, M_FIRST = 0xc0, M_VERSION = 0xc4 };
 enum { S_NAME = 8, S_FLAGS = 0xd, S_ACTIVITY = 0x10, S_EVENTS = 0x18, S_FIRST_EVENT = 0x1c, S_SIZE = 0xd4 };
 enum { E_NUMBER = 4, E_KIND = 8, E_SIZE = 0x50, E_NAMED = 0x400 };
 enum { NUMBERED = 0x30, MOST_MODELS = 32, SLOTS = 1024 };
@@ -24,13 +24,16 @@ enum { NUMBERED = 0x30, MOST_MODELS = 32, SLOTS = 1024 };
 enum { MOST_SEQUENCES = 1 << 16, MOST_EVENTS = 1 << 12, MOST_ROOM = 1 << 20 };
 
 struct number { g32 at; uint32_t value; };
+struct sequence { g32 at; uint32_t events, first_event; };
+struct layout { uint32_t checksum, length, sequences, first; };		// of a model
 struct known {
 	struct known *next;
 	uint32_t models, numbers, kinds;
 	g32 model[MOST_MODELS];
-	uint32_t checksum[MOST_MODELS];
+	struct layout layout[MOST_MODELS];
+	uint32_t joined, joined_count;
 	struct number *number;	// first the numbers, then the kinds of events
-	g32 *sequence;
+	struct sequence *sequence;
 	uint32_t sequences;
 };
 static struct side {
@@ -47,10 +50,23 @@ static void forget(struct side *s)
 	memset(s->known, 0, sizeof s->known);
 }
 
+// a model loaded later can lie at the same address and claim the same checksum
+static int same_layout(const struct known *k)
+{
+	for (uint32_t i = 0; i < k->sequences; i++) {
+		const struct sequence *q = &k->sequence[i];
+		if (U32(q->at + S_EVENTS) != q->events || U32(q->at + S_FIRST_EVENT) != q->first_event) return 0;
+	}
+	return 1;
+}
+
+// `size` bytes at `at` lie in a model of this length
+static int inside(g32 model, uint32_t length, uint64_t at, uint64_t size) { return at >= model && at + size <= (uint64_t)model + length; }
+
 // one sequence's numbers, or the kinds of its events
 static void add_sequence(struct known *k, g32 q, int kinds, uint32_t room)
 {
-	if (!kinds) k->sequence[k->sequences++] = q, k->number[k->numbers++] = (struct number){ q + S_ACTIVITY, U32(q + S_ACTIVITY) };
+	if (!kinds) k->sequence[k->sequences++] = (struct sequence){ q, U32(q + S_EVENTS), U32(q + S_FIRST_EVENT) }, k->number[k->numbers++] = (struct number){ q + S_ACTIVITY, U32(q + S_ACTIVITY) };
 	for (uint32_t i = 0; i < U32(q + S_EVENTS) && k->numbers + k->kinds < room; i++) {
 		const g32 e = q + U32(q + S_FIRST_EVENT) + i * E_SIZE;
 		if (!U32(q + S_FIRST_EVENT) || !(U32(e + E_KIND) & E_NAMED)) continue;
@@ -71,15 +87,20 @@ static int learn(struct known *k, g32 header)
 	if (!all) return 0;
 	for (uint32_t i = 0; i < n; i++) {
 		g32 model = own, index = i;
+		uint32_t which = 0;
 		if (joined) {
 			const g32 entry = U32(joined + J_LIST) + J_STRIDE * i;
-			const uint32_t which = U32(entry + J_MODEL);
+			which = U32(entry + J_MODEL);
 			if (which >= k->models) { free(all); return 0; }
 			model = k->model[which], index = U32(entry + J_INDEX);
 		}
 		if (index >= U32(model + M_SEQUENCES)) { free(all); return 0; }
-		all[i] = model + U32(model + M_FIRST) + S_SIZE * index;
+		const uint32_t length = k->layout[which].length;
+		const uint64_t at = (uint64_t)model + U32(model + M_FIRST) + (uint64_t)S_SIZE * index;
+		if (!inside(model, length, at, S_SIZE)) { free(all); return 0; }
+		all[i] = (g32)at;
 		const uint32_t events = U32(all[i] + S_EVENTS);
+		if (events && !inside(model, length, at + (int32_t)U32(all[i] + S_FIRST_EVENT), (uint64_t)events * E_SIZE)) { free(all); return 0; }
 		if (events > MOST_EVENTS || (room += 1 + 2 * events) > MOST_ROOM) { free(all); return 0; }
 	}
 	k->sequence = malloc((n + 1) * sizeof *k->sequence);
@@ -99,12 +120,13 @@ static void index_model(struct side *s, g32 header)
 	if (!header) return;
 	const g32 joined = U32(header + JOINED);
 	new.models = joined ? U32(joined + J_MODELS) : 1;
+	new.joined = joined, new.joined_count = joined ? U32(joined + J_COUNT) : 0;
 	if (!new.models || new.models > MOST_MODELS) { gcall(s->index, 1, header); return; }
 	uint32_t hash = joined;
 	for (uint32_t i = 0; i < new.models; i++) {
 		const g32 m = new.model[i] = i ? gcall(s->model_of, 2, header, i) : U32(header + MODEL);
 		if (!m) { gcall(s->index, 1, header); return; }
-		new.checksum[i] = U32(m + M_CHECKSUM);
+		new.layout[i] = (struct layout){ U32(m + M_CHECKSUM), U32(m + M_LENGTH), U32(m + M_SEQUENCES), U32(m + M_FIRST) };
 		fresh |= !U32(m + M_VERSION);		// just loaded: nothing is written in it yet
 		hash = (hash ^ m) * 0x9e3779b1u;
 	}
@@ -112,10 +134,10 @@ static void index_model(struct side *s, g32 header)
 	const uint32_t version = U32(s->version), event_version = U32(s->event_version);
 	if (version != s->is_version || event_version != s->is_event_version) forget(s), s->is_version = version, s->is_event_version = event_version;
 	struct known **at = &s->known[hash >> 22];
-	while (*at && ((*at)->models != new.models || memcmp((*at)->model, new.model, sizeof new.model) || memcmp((*at)->checksum, new.checksum, sizeof new.checksum))) at = &(*at)->next;
+	while (*at && ((*at)->models != new.models || (*at)->joined != joined || memcmp((*at)->model, new.model, sizeof new.model))) at = &(*at)->next;
 	k = *at;
-	if (k && !fresh) {
-		for (uint32_t i = 0; i < k->sequences; i++) U8(k->sequence[i] + S_FLAGS) |= NUMBERED;
+	if (k && !fresh && k->joined_count == new.joined_count && !memcmp(k->layout, new.layout, sizeof new.layout) && same_layout(k)) {
+		for (uint32_t i = 0; i < k->sequences; i++) U8(k->sequence[i].at + S_FLAGS) |= NUMBERED;
 		for (uint32_t i = 0; i < k->numbers; i++) U32(k->number[i].at) = k->number[i].value;
 		for (uint32_t i = 0; i < k->kinds; i++) U32(k->number[k->numbers + i].at) |= k->number[k->numbers + i].value;
 		os_unfair_lock_unlock(&s->lock);
