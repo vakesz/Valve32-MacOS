@@ -6,7 +6,7 @@ let usage = """
     valve32 list                                  every game, its state and its id
     valve32 run [options] <id> [arguments...]     start a game in place of this command
         --log <file>       write what it prints there ("-": to the terminal)
-        --overlay          with Steam's overlay (Shift+Tab)
+        --overlay          with Steam's overlay
         --trace <names>    print the calls of these functions
         -v                 print more
     valve32 check <id>                            which functions the game imports that are missing

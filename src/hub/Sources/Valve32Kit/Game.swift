@@ -21,7 +21,6 @@ public struct Game: Codable, Identifiable, Hashable, Sendable {
     /// The folder inside that names the game to the engine.
     public let mod: String
     public let summary: String
-    public let fps: String
     public let online: Bool
     /// The name of a list in `GameCatalog.network`.
     public let network: String?

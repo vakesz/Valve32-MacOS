@@ -1,6 +1,6 @@
 import Foundation
 
-/// A zip with what helps to find a fault. The player's name, home folder and Steam number are taken out.
+/// A zip with what helps to find a fault. The player's name, home folder, Steam number and passwords are taken out.
 public struct ProblemReport: Sendable {
     let paths: AppPaths
     let steam: Steam
@@ -61,6 +61,8 @@ public struct ProblemReport: Sendable {
         for name in [fullName, user] where name.count > 2 {
             text = text.replacingOccurrences(of: "\\b\(NSRegularExpression.escapedPattern(for: name))\\b", with: "<user>", options: .regularExpression)
         }
+        // Passwords and server tokens, in launch arguments and in the log
+        text = text.replacing(#/((?i)\w*(?:password|setsteamaccount)"?[ =]+)(?:"[^"\n]*"|[^\s"]+)/#) { "\($0.1)<hidden>" }
         // Steam account numbers, in their three spellings
         return text.replacing(/\b7656119\d{10}\b/, with: "<steam id>")
             .replacing(/\[U:1:\d+\]/, with: "<steam id>")

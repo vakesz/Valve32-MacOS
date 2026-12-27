@@ -65,6 +65,6 @@ body:
     id: report
     attributes:
       label: Problem report
-      description: Drag the zip here. It holds a summary, the game's log and the newest crash report, without your name, home folder and Steam number.
+      description: Drag the zip here. It holds a summary, the game's log and the newest crash report, without your name, home folder, Steam number and passwords. It includes the arguments you gave the game, so look at it before you post it.
     validations:
       required: false

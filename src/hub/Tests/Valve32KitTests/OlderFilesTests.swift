@@ -124,6 +124,11 @@ struct ReportTests {
             == "~/x <user> <user> <steam id> <steam id> <steam id> janet")
     }
 
+    @Test func hidesPasswords() {
+        #expect(ProblemReport.redact(#"+password abc +map x "rcon_password" "a b" +sv_setsteamaccount 12AB -novid"#)
+            == #"+password <hidden> +map x "rcon_password" <hidden> +sv_setsteamaccount <hidden> -novid"#)
+    }
+
     @Test func comparesVersions() throws {
         let versions = try ["0.9.9", "1.0.0-dev", "v1.0.0", "1.0.1", "1.10.0"].map { try #require(SemanticVersion($0)) }
         #expect(versions == versions.shuffled().sorted())
