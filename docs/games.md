@@ -337,7 +337,7 @@ the line goes into `userconfig.cfg` as well.
 
 | Game | `rate` | `cl_cmdrate`, `cl_updaterate` | Interpolation |
 |---|---|---|---|
-| Counter-Strike 1.6, Condition Zero | 100000 | 102 | `ex_interp 0.01` |
+| Counter-Strike 1.6, Condition Zero | 100000 | 102 | `ex_interp 0.03` |
 | Day of Defeat, Team Fortress Classic, Deathmatch Classic, Ricochet | 100000 | 102 | `ex_interp 0.04` |
 | Half-Life, Opposing Force | 100000 | 102 | the game's own 0.1 |
 | Counter-Strike: Source, Team Fortress 2, Day of Defeat: Source, both Source Deathmatches | 200000 | 66 | `cl_interp 0`, `cl_interp_ratio 2` |
@@ -347,8 +347,10 @@ the line goes into `userconfig.cfg` as well.
 - GoldSrc takes a `rate` of at most 100000 and a `cl_updaterate` of at most 102. The server
   lowers the update rate to its `sv_maxupdaterate`, which is 30 unless its owner raised it.
 - `ex_interp` is how far in the past others are drawn. It has to cover the time between two
-  updates: 0.01 fits the 100 updates that Counter-Strike servers usually send, 0.04 also a
-  server with 30. The engine does not let it go below 1 / `cl_updaterate`. Half-Life and Opposing Force
+  updates, also when one comes late: past the newest update others stand still. Counter-Strike
+  servers usually send 100 a second, but in recordings from them 0.01 had run out 13 to 22% of
+  the time, 0.02 up to 4% and 0.03 under 2%. The server is told the value with every command,
+  so shots still hit what is seen. 0.04 also covers a server with 30 updates. The engine does not let it go below 1 / `cl_updaterate`. Half-Life and Opposing Force
   keep 0.1 because their campaigns use the same files.
 - Source servers send at most one update per tick, so the rates are the tick rate: 66, 60 in
   Portal 2 and 30 in Left 4 Dead. The defaults are 30 commands and 20 updates.
