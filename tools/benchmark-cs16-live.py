@@ -12,6 +12,7 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--no-fire', action='store_true', help='Diagnostic movement-only control with identical timing')
+parser.add_argument('--turn', action='store_true', help='Also turn evenly, one mouse step a millisecond')
 parser.add_argument('--seconds', type=int, default=20)
 parser.add_argument('--width', type=int, default=1024)
 parser.add_argument('--height', type=int, default=768)
@@ -42,7 +43,7 @@ for run in range(args.runs):
     log.unlink(missing_ok=True)
     frames.unlink(missing_ok=True)
     (args.output/'results.json').unlink(missing_ok=True)
-    env = dict(os.environ, VALVE32_FRAMESTATS='1', VALVE32_FRAMECSV=str(frames))
+    env = dict(os.environ, VALVE32_FRAMESTATS='1', VALVE32_MUTE='1', VALVE32_FRAMECSV=str(frames))
     if args.engine:
         env['VALVE32_ENGINE'] = str(args.engine.resolve())
     userconfig = Path.home()/'Library/Application Support/Steam/steamapps/common/Half-Life/cstrike/userconfig.cfg'
@@ -116,7 +117,7 @@ for run in range(args.runs):
             raise RuntimeError('Player did not spawn (spectator camera); benchmark discarded')
         time.sleep(2)
         started = time.clock_gettime(time.CLOCK_MONOTONIC)
-        subprocess.run([str(helper), str(process.pid), '--stress', str(args.seconds), *(['--no-fire'] if args.no_fire else [])], check=True)
+        subprocess.run([str(helper), str(process.pid), '--stress', str(args.seconds), *(['--no-fire'] if args.no_fire else []), *(['--turn'] if args.turn else [])], check=True)
         ended = time.clock_gettime(time.CLOCK_MONOTONIC)
         log_text = log.read_text(errors='replace') if log.exists() else ''
         selected = []

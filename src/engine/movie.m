@@ -130,7 +130,7 @@ static void t_NewMovieFromFile(uint32_t *args, struct hres *r)
 		m->player = [[AVPlayer alloc] initWithPlayerItem:item];
 		m->player.actionAtItemEnd = AVPlayerActionAtItemEndPause;
 		m->player.preventsDisplaySleepDuringVideoPlayback = NO;
-		m->player.muted = quiet;
+		m->player.muted = muted;
 	}
 	U32AT(A(0)) = i + 1;
 	RET(error = 0);

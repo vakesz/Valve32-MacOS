@@ -60,6 +60,40 @@ if arguments.count >= 4 && arguments[2] == "--stress", let seconds = Double(argu
         CGWarpMouseCursorPosition(CGPoint(x: (bounds["X"] ?? 0) + (bounds["Width"] ?? 0) / 2,
                                          y: (bounds["Y"] ?? 0) + (bounds["Height"] ?? 0) / 2))
     }
+    // An even turn, one step each millisecond as a 1000 Hz mouse sends it, so that any
+    // unevenness in the picture is the game's own.
+    if arguments.contains("--turn") {
+        let place = CGEvent(source: nil)?.location ?? .zero
+        let turn = Thread {
+            var base = mach_timebase_info_data_t()
+            mach_timebase_info(&base)
+            let step = 1_000_000 * UInt64(base.denom) / UInt64(base.numer)
+            var policy = thread_time_constraint_policy_data_t(period: UInt32(step), computation: UInt32(step / 4),
+                                                              constraint: UInt32(step / 2), preemptible: 1)
+            _ = withUnsafeMutablePointer(to: &policy) {
+                $0.withMemoryRebound(to: integer_t.self, capacity: 4) {
+                    thread_policy_set(mach_thread_self(), UInt32(THREAD_TIME_CONSTRAINT_POLICY), $0, 4)
+                }
+            }
+            var next = mach_absolute_time(), last = next, sent = 0, late = 0, longest: UInt64 = 0
+            while true {
+                next += step
+                mach_wait_until(next)
+                // looked at by the main thread before every key, too
+                if sent % 64 == 0 && !app.isActive { continue }
+                let event = CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: place, mouseButton: .left)
+                event?.setIntegerValueField(.mouseEventDeltaX, value: 1)
+                event?.post(tap: .cghidEventTap)
+                let time = mach_absolute_time()
+                if sent > 0 { longest = max(longest, time - last); late += time - last > 3 * step ? 1 : 0 }
+                last = time
+                sent += 1
+                if sent % 5000 == 0 { print("turn: \(sent) steps sent, \(late) more than 3 ms apart, at most \(Double(longest) / Double(step)) ms") }
+            }
+        }
+        turn.qualityOfService = .userInteractive
+        turn.start()
+    }
     let started = Date()
     var held: CGKeyCode = 13
     var tick = 0

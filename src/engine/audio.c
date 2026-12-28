@@ -48,7 +48,7 @@ static void t_AudioQueueNewOutput(uint32_t *args, struct hres *r)
 	OSStatus s = AudioQueueNewOutput(G2H(A(0)), out_cb, gq, A(3) ? hobj_unwrap(A(3)) : NULL,
 					 A(4) ? hobj_unwrap(A(4)) : NULL, A(5), &gq->q);
 	if (s) { free(gq); RET(s); return; }
-	if (quiet) AudioQueueSetParameter(gq->q, kAudioQueueParam_Volume, 0);
+	if (muted) AudioQueueSetParameter(gq->q, kAudioQueueParam_Volume, 0);
 	gq->guest = hobj_wrap(gq->q);
 	*(g32 *)G2H(A(6)) = gq->guest;
 	LOG("audio: AudioQueueNewOutput %.0f Hz runloop %#x mode %#x flags %#x -> %#x\n",
@@ -86,7 +86,7 @@ static void t_AudioQueueEnqueueBuffer(uint32_t *args, struct hres *r)
 	AudioQueueBufferRef hb = host_buf(gb);
 	uint32_t n = W(gb, B_SIZE);
 	if (n > hb->mAudioDataBytesCapacity) n = hb->mAudioDataBytesCapacity;
-	if (quiet) memset(hb->mAudioData, 0, n);
+	if (muted) memset(hb->mAudioData, 0, n);
 	else memcpy(hb->mAudioData, G2H(W(gb, B_DATA)), n);
 	hb->mAudioDataByteSize = n;
 	if (verbose) {		// with -v: report the level now and then (16-bit PCM)
@@ -192,7 +192,7 @@ static int w_AudioQueuePause(AudioQueueRef q) { after_starts(); return AudioQueu
 static int w_AudioQueueDispose(AudioQueueRef q, uint32_t imm) { after_starts(); if (q == started) started = NULL; return AudioQueueDispose(q, imm & 0xff); }
 static int w_AudioQueueReset(AudioQueueRef q) { return AudioQueueReset(q); }
 static int w_AudioQueueFlush(AudioQueueRef q) { return AudioQueueFlush(q); }
-static int w_AudioQueueSetParameter(AudioQueueRef q, uint32_t id, float v) { return quiet && id == kAudioQueueParam_Volume ? 0 : AudioQueueSetParameter(q, id, v); }
+static int w_AudioQueueSetParameter(AudioQueueRef q, uint32_t id, float v) { return muted && id == kAudioQueueParam_Volume ? 0 : AudioQueueSetParameter(q, id, v); }
 static int w_AudioQueueGetParameter(AudioQueueRef q, uint32_t id, float *v) { return AudioQueueGetParameter(q, id, v); }
 static int w_AudioQueueGetProperty(AudioQueueRef q, uint32_t id, void *d, UInt32 *n) { return AudioQueueGetProperty(q, id, d, n); }
 static int w_AudioQueueSetProperty(AudioQueueRef q, uint32_t id, const void *d, uint32_t n) { return AudioQueueSetProperty(q, id, d, n); }
@@ -320,7 +320,7 @@ static OSStatus unit_render(void *ud, AudioUnitRenderActionFlags *flags, const A
 		uint32_t size = gl[2 + i * 3];
 		if (size > b->mDataByteSize) size = b->mDataByteSize;
 		g32 src = gl[3 + i * 3];
-		if (b->mData && quiet) memset(b->mData, 0, size);
+		if (b->mData && muted) memset(b->mData, 0, size);
 		else if (src && b->mData) memcpy(b->mData, G2H(src), size);
 		b->mDataByteSize = size;
 	}

@@ -16,7 +16,7 @@
 #include <mach-o/dyld.h>
 #include <CoreFoundation/CoreFoundation.h>
 
-int verbose, playing_goldsrc, quiet;
+int verbose, playing_goldsrc, quiet, muted;
 extern int trace_calls, unresolved_count;
 extern const char *trace_only;
 g32 g_argv, g_envp, g_apple, g_progname;
@@ -232,6 +232,7 @@ int main(int argc, char **argv)
 {
 	int i = 1;
 	quiet = getenv("VALVE32_QUIET") != NULL;
+	muted = quiet || getenv("VALVE32_MUTE");
 	char *tier0 = NULL, *deps = NULL, *selftest = NULL;
 	int selftest_gl = 0;
 	for (; i < argc && argv[i][0] == '-'; i++) {
@@ -358,6 +359,7 @@ int main(int argc, char **argv)
 	valve32_early_app();
 	macho_run_initializers(img);
 	guestprof_start();
+	playtrace_start();
 	if (mainfn) {		// LC_MAIN: dyld calls main(argc, argv, envp, apple) and exits with its result
 		LOG("calling main at %#x\n", mainfn);
 		int rc = (int)gcall(mainfn, 4, (uint32_t)g_argc, g_argv, g_envp, g_apple);

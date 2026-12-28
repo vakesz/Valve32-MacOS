@@ -28,6 +28,7 @@ static struct surface known[8];		// surfaces AppKit shows
 static unsigned next;
 static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
 
+void (*valve32_on_present)(void);	// diagnostic: frames.c
 int valve32_fast_present;		// set by main.c before the game starts
 
 // with the lock held
@@ -40,6 +41,7 @@ static struct surface *find(uint32_t connection, uint32_t window, uint32_t id)
 
 static CGError flush(uint64_t connection, uint64_t window, uint64_t surface, uint64_t d, uint64_t e, uint64_t index)
 {
+	if (valve32_on_present) valve32_on_present();
 	if (valve32_fast_present) {
 		os_unfair_lock_lock(&lock);
 		struct surface *s = find((uint32_t)connection, (uint32_t)window, (uint32_t)surface);

@@ -78,7 +78,7 @@ static void *drive(void *arg)
 {
 	(void)arg;
 	uint32_t tail = 0;
-	sleep(10);	// signals during startup can interrupt the Steam connection
+	sleep(getenv("VALVE32_GUEST_PROFILE_EARLY") ? 1 : 10);	// signals during startup can interrupt the Steam connection
 	for (unsigned tick = 1;; tick++) {
 		usleep(1000);
 		pthread_kill(target, SIGPROF);
