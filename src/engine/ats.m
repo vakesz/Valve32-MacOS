@@ -74,6 +74,9 @@ static uint32_t font_id_ps(CFStringRef ps)
 	fonts[nfonts] = CFRetain(ps);
 	return nfonts++;
 }
+// The names of the listed fonts. GoldSrc asks for all of them when it starts, and each
+// takes macOS 1 ms, so they are looked up on all cores at once.
+static CFStringRef family_names[8192], full_names[8192];
 static int all_listed;
 static void list_all_fonts(void)
 {
@@ -82,6 +85,12 @@ static void list_all_fonts(void)
 	CFArrayRef a = CTFontManagerCopyAvailablePostScriptNames();
 	for (CFIndex i = 0; i < CFArrayGetCount(a); i++) font_id_ps(CFArrayGetValueAtIndex(a, i));
 	CFRelease(a);
+	dispatch_apply(nfonts - 1, DISPATCH_APPLY_AUTO, ^(size_t i) {
+		CTFontRef f = CTFontCreateWithName(fonts[i + 1], 12, NULL);
+		family_names[i + 1] = CTFontCopyName(f, kCTFontFamilyNameKey);
+		full_names[i + 1] = CTFontCopyName(f, kCTFontFullNameKey);
+		CFRelease(f);
+	});
 }
 static void t_ATSUFontCount(uint32_t *args, struct hres *r)
 {
@@ -102,6 +111,8 @@ static const uint32_t name_codes[3] = { 1, 4, 6 };
 static CFStringRef font_name(uint32_t id, uint32_t code)
 {
 	if (code == 6) return CFRetain(fonts[id]);
+	CFStringRef known = code == 1 ? family_names[id] : full_names[id];
+	if (known) return CFRetain(known);
 	CTFontRef f = CTFontCreateWithName(fonts[id], 12, NULL);
 	CFStringRef n = CTFontCopyName(f, code == 1 ? kCTFontFamilyNameKey : kCTFontFullNameKey);
 	CFRelease(f);

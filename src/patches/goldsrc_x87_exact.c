@@ -108,6 +108,8 @@ static const struct function engine[] = {
 	F("_SubdividePolygon", 0xd29f0, 0x580),
 	F("_GL_SubdivideSurface", 0xd2f70, 0x120),
 	F("_BuildSurfaceDisplayList", 0xd9530, 0x3b0),
+	// the size of every model a server wants checked, 0.7 s of joining one
+	F("_R_StudioComputeBounds", 0x3efe0, 0x430),
 	// the frame, the network, time, sound and the view
 	F("_MSG_ReadBitAngle", 0x5730, 0x50),
 	F("_Host_FilterTime", 0x18250, 0x250),
