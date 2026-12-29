@@ -20,7 +20,16 @@ RUN = arch -x86_64
 AGAINST_GAME = goldsrc-copies goldsrc-exact goldsrc-hulls goldsrc-light goldsrc-loading goldsrc-text-pages goldsrc-water goldsrc-weapons goldsrc-x87-exact
 TESTS = bone-math studio-mesh x87-exact char-width $(AGAINST_GAME) goldsrc-particles goldsrc-avatar x87sse x87-render x87-any
 
-all: $(TESTS)
+all: $(TESTS) ats-letters
+
+.PHONY: ats-letters
+ats-letters: $(OUT)/ats-letters
+	$(RUN) $< $(ARGS)
+
+$(OUT)/ats-letters: test-ats-letters.m $(ENGINE)/ats.m $(ENGINE)/thunks.h $(ENGINE)/valve32.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) $< $(LOW) -Wl,-dead_strip -framework Foundation -framework CoreText -framework ApplicationServices -framework Carbon -o $@
+	@codesign --force --sign - $@ 2> /dev/null
 
 # The program of each test: tests/test-NAME.c, with the x87 translator and the mode switch
 SOURCES = $(ENGINE)/x87sse.c $(TRAMP)
