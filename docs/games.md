@@ -92,6 +92,11 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
   things run into is found by `SV_RecursiveHullCheck`, a near copy of the one player
   movement uses. `src/guest/fastlibc.c` has both. They differ in three ways: how far they
   step back from a wall, what counts as see-through, and a hull of a single node.
+- **Server browser** (`src/engine/server_browser.c`): the Internet tab filters out fake-port
+  redirect farms (50+ ports per IP, spoofed `EDF`, rotating names/maps, fake player lists and
+  all-bot servers) and supplements Steam's saturated list for Counter-Strike 1.6 with verified
+  servers from Tsarvar (including Hungary, KZ, Bhop, Surf, HnS, Mix and nearby EU regions).
+  `VALVE32_RAW_SERVERS=1` turns this off.
 - **Folders as files** (`t_fopen` in `src/engine/libc.c`): macOS opens a folder like a file.
   Day of Defeat asks for one when a demo starts and stopped with "bad path name", so
   here the folder counts as missing.
@@ -160,6 +165,10 @@ neighbors overlap by one pixel.
 - The launcher adds `-insecure` unless it is started with `-steam`, as Steam does, and then
   cannot join secured servers. So `config/games.json` has `-steam` for it.
 
+- The Internet server browser (`src/engine/server_browser.c`) filters out redirect farms and
+  non-Steam v34 servers (`protocol 7`, missing SteamID `EDF` bit), supplements Steam with verified
+  Tsarvar lists (Hungary, Bhop, Surf, KZ, Mix and EU), and keeps servers with up to 7 replay or
+  SourceTV bots when no humans are connected. `VALVE32_RAW_SERVERS=1` turns this off.
 - Maps and sounds of a server come over HTTP through libcurl, which `src/engine/curl.c` passes on
   to the Mac's own. They land in `cstrike/download`. With `cl_downloadfilter "none"` the
   game does not try and stops with "Map is missing".
@@ -339,6 +348,9 @@ Day of Defeat: Source, Half-Life 2: Deathmatch and Half-Life Deathmatch: Source.
   overwritten right after.
 - Its options for more threads (`r_threaded_renderables`, `snd_mix_async` and
   others) do not make it faster, and `cl_threaded_bone_setup` is not available.
+- The Internet server browser (`src/engine/server_browser.c`) applies a light Steam-only filter
+  (drops 50+ port farms, checks Source `EDF` and rotating names, allows up to 100 slots and up to
+  4 replay/SourceTV bots). `VALVE32_RAW_SERVERS=1` turns this off.
 - With `-insecure` it starts without contacting VAC-secured servers.
 - Source games do not start while the display is asleep: macOS then has no
   renderer for it. They say that OS X 10.6.7 is needed, or crash. Run tests under
