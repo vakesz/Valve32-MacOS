@@ -113,6 +113,7 @@ static void deliver(void)
 // int Voice_AddIncomingData(int channel, const char *data, int count, int sequence)
 static void incoming(uint32_t *a, struct hres *r)
 {
+	if (waiting == WAITING) deliver();
 	struct packet *p = &packets[(first + waiting) % WAITING];
 	const g32 steam = *(uint8_t *)G2H(by_steam) && !*(uint8_t *)G2H(own_microphone) && a[0] < CHANNELS && a[2] && a[2] <= PACKET && waiting < WAITING ? (g32)gcall(steam_user, 0) : 0;
 	if (!steam) { r->rax = gcall(add, 4, a[0], a[1], a[2], a[3]); return; }
