@@ -237,7 +237,7 @@ int main(int argc, char **argv)
 	// It never gets one: see the HID manager in apple2.m
 	setenv("SDL_JOYSTICK_HIDAPI", "0", 0);
 	char *tier0 = NULL, *deps = NULL, *selftest = NULL;
-	int selftest_gl = 0;
+	int selftest_gl = 0, selftest_source_gl = 0;
 	for (; i < argc && argv[i][0] == '-'; i++) {
 		if (!strcmp(argv[i], "-v")) verbose = 1;
 		else if (!strcmp(argv[i], "--trace") && i + 1 < argc) trace_calls = 1, trace_only = argv[++i];
@@ -247,9 +247,11 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--deps") && i + 1 < argc) deps = argv[++i];
 		else if (!strcmp(argv[i], "--selftest") && i + 1 < argc) selftest = argv[++i];
 		else if (!strcmp(argv[i], "--selftest-gl")) selftest_gl = 1;
+		else if (!strcmp(argv[i], "--selftest-source-gl")) selftest_source_gl = 1;
 		else die("unknown option %s", argv[i]);
 	}
-	if (i >= argc && !tier0 && !deps && !selftest) die("usage: valve32-engine [-v] [--trace names] [-L dir] program [args...]");
+	if (selftest_gl && selftest_source_gl) die("cannot combine --selftest-gl and --selftest-source-gl");
+	if (i >= argc && !tier0 && !deps && !selftest && !selftest_source_gl) die("usage: valve32-engine [-v] [--trace names] [-L dir] program [args...]");
 	playing_goldsrc = selftest_gl ? CS16 : goldsrc_game(argc - i, argv + i);
 	if (&valve32_fast_present) valve32_fast_present = playing_goldsrc != 0;
 	low_init();
@@ -257,6 +259,7 @@ int main(int argc, char **argv)
 	thunks_init();
 	load_runtime();
 	if (tier0) return tier0_test(tier0);
+	if (selftest_source_gl && !selftest) return gl_source_batch_test() ? 0 : 1;
 	if (selftest) {
 		char *av[1] = { selftest };
 		setup_process(1, av);
@@ -314,6 +317,7 @@ int main(int argc, char **argv)
 		if (!curl_test()) return 1;
 		if (!selftest_gl) fprintf(stderr, "OpenGL: not tested (valve32 selftest gl does that)\n");
 		else if (!gl_batch_test()) return 1;
+		if (selftest_source_gl && !gl_source_batch_test()) return 1;
 		return !(f == 6 && n == 13 && d == 104);
 	}
 	if (deps) {	// load the tree, report what is missing, run nothing

@@ -440,7 +440,7 @@ static void t_CGLSetCurrentContext(uint32_t *args, struct hres *r)
 	gl_made_current(c);
 	r->rax = (uint32_t)CGLSetCurrentContext(c);
 }
-static int w_CGLDestroyContext(CGLContextObj c) { cpu_thread_words()[CONTEXT_WORD] = 0; return CGLDestroyContext(c); }
+static int w_CGLDestroyContext(CGLContextObj c) { cpu_thread_words()[CONTEXT_WORD] = 0; gl_source_batch_context_destroyed(c); return CGLDestroyContext(c); }
 
 static struct hfn apple[] = {
 	// CoreFoundation

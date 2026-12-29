@@ -1168,7 +1168,7 @@ static int batch_on(void) { return playing_goldsrc; }
 
 void gl_batch_before(const char *name)
 {
-	if(!batch_on())return;
+	if(!batch_on()) { gl_source_batch_before(name); return; }
 	if(!rec || !have_owner || !atomic_load(&rec->active))return;
 	if(rec->write==rec_base)return;
 	if(!on_main_thread())return;
@@ -1318,7 +1318,7 @@ uint8_t gl_batch_class(const char *name)
 	for(unsigned i=0;i<NOPS;i++) if(!strcmp(name,ops[i].name)) c|=GL_KEEPS_TEXTURES;
 	if((strstr(name,"TexImage") && !strstr(name,"Get")) || strstr(name,"TexStorage") || strstr(name,"_gluBuild") ||
 	   !strcmp(name,"_glDeleteTextures") || strstr(name,"_glFramebufferTexture") || strstr(name,"_glUseProgram")) c|=GL_CHANGES_TEXTURES;
-	if(!strcmp(name,"_glTexSubImage2D") || !strcmp(name,"_glTexSubImage2DEXT") || !strcmp(name,"_exp2")) c|=GL_LEAVES_QUEUE;
+	if((playing_goldsrc && (!strcmp(name,"_glTexSubImage2D") || !strcmp(name,"_glTexSubImage2DEXT"))) || !strcmp(name,"_exp2")) c|=GL_LEAVES_QUEUE;
 	if(strncmp(name,"_gl",3)) {
 		// Pure CPU/math/string/audio host functions that never call GL, never change
 		// the CGL context, and never invoke guest callbacks. Keeping the GL command
@@ -1334,6 +1334,7 @@ uint8_t gl_batch_class(const char *name)
 			"__ZN20CStudioModelRenderer16StudioSlerpBonesEPA4_fPA3_fS1_S3_f",
 			"_CGRectIntersection","_CGRectIsEmpty","_CGRectIsNull","_CGRectUnion",
 			"_sscanf","_sprintf","_snprintf","___snprintf_chk","_vsnprintf","___vsnprintf_chk",
+			"_malloc","_calloc","_realloc","_free","__Znwm","__Znam","__ZdlPv","__ZdaPv","_strdup",
 			"_mbstowcs","_wcstombs","___maskrune","___toupper","___tolower",
 			"_atoi","_atof","_strtol","_strtoul","_strtod","_gettimeofday","_clock_gettime",
 			"_sin","_cos","_tan","_asin","_acos","_atan","_atan2","_sqrt","_pow","_floor","_ceil","_fmod","_exp","_log","_log10",
@@ -1344,8 +1345,10 @@ uint8_t gl_batch_class(const char *name)
 		int pure=0;
 		for(unsigned i=0;i<sizeof pure_exact/sizeof pure_exact[0];i++)
 			if(!strcmp(name,pure_exact[i])) { pure=1; break; }
-		if(!pure) for(unsigned i=0;i<sizeof pure_prefixes/sizeof pure_prefixes[0];i++)
+		if(!pure) for(unsigned i=0;i<sizeof pure_prefixes/sizeof pure_prefixes[0];i++) {
+			if(!playing_goldsrc && !strcmp(pure_prefixes[i],"_pthread_cond_")) continue;
 			if(!strncmp(name,pure_prefixes[i],strlen(pure_prefixes[i]))) { pure=1; break; }
+		}
 		if(pure) c|=GL_LEAVES_QUEUE|GL_NO_CTX_CHANGE;
 		else if(!strncmp(name,"valve32_native_",15) || !strncmp(name,"valve32_client_",15) ||
 		        !strncmp(name,"valve32_measure_",16))
@@ -1373,7 +1376,7 @@ static void texture_call(const char *name, const uint32_t *args)
 
 void gl_batch_after(const struct hfn *h,const uint32_t *args,uint32_t result)
 {
-	if(!batch_on())return;
+	if(!batch_on()) { gl_source_batch_after(h,args,result); return; }
 	if(!on_main_thread()) {
 		if(h->gl && (h->gl_class&(GL_KEEPS_FILTER|GL_KEEPS_ARRAYS))!=(GL_KEEPS_FILTER|GL_KEEPS_ARRAYS)) atomic_store(&filt_foreign,1);
 		return;
@@ -1505,7 +1508,7 @@ void gl_batch_after(const struct hfn *h,const uint32_t *args,uint32_t result)
 // to the owner thread; vector data is copied now, before the caller can reuse it.
 g32 gl_batch_stub(const char *name,g32 fallback)
 {
-	if(!batch_on())return fallback;
+	if(!batch_on()) return gl_source_batch_stub(name,fallback);
 	unsigned op;
 	for(op=0;op<NOPS;op++)if(!strcmp(name,ops[op].name))break;
 	if(op==NOPS)return fallback;
