@@ -208,6 +208,15 @@ neighbors overlap by one pixel.
   calls that map it, tell ranges and unmap it are then answered in 32-bit code
   (`gl_map_stub`). That needs a Mac whose processor and graphics share their memory;
   `near_test` tries it out before the first use, and otherwise each mapping is real.
+- The calls Source's drawing thread makes most (binding, drawing, uniforms, states) are noted by
+  32-bit code and carried out together at the next call that is not one of them
+  (`src/engine/gl_source_batch.c`), which also leaves out states that are set already. A crowded
+  frame of Counter-Strike: Source then changes to 64-bit code about 200 times instead of 8,800.
+  The notes belong to one thread and one context. Values of uniforms are copied when noted. A
+  draw whose vertices or indices lie in the game's own memory does not wait, since the game may
+  change them right after.
+- Changed parts of light maps go to the graphics processor through a buffer
+  (`src/engine/gl_upload.c`), so the game does not wait until the texture is no longer drawn with.
 - A pair of shaders is linked when it is first drawn with, which takes up to
   tens of milliseconds. At its start Source links the pairs listed in
   `glbaseshaders_osx.cfg` (meant to ship with a game, but these have none) and in
@@ -267,6 +276,11 @@ neighbors overlap by one pixel.
   hit, although they do not move. The game also takes each out of the map's tree, puts it back
   and works out its bones again. `src/patches/source_casings.c` leaves all of that out for those
   that lie still. The `CHECK_PATCHES` build compares their boxes and bones.
+- `src/patches/source_css_fast.c` remembers how the vertices of each format of
+  Counter-Strike: Source are laid out and compares shader constants with SSE2;
+  `src/patches/source_shaders.c` looks up a model's colour without x87 code.
+- A demo of SourceTV is drawn with the spectator's overview map, which costs about a tenth of a
+  frame on a full server. In play it only shows to those who watch.
 - Counter-Strike: Source sets the cursor in every frame. `src/engine/objc.m` leaves it at that
   while the cursor and its rectangle stay the same; making the rectangle anew costs
   1.5 ms.
