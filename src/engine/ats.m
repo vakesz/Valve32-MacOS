@@ -18,6 +18,7 @@
 #include <dlfcn.h>
 #include <math.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include "thunks.h"
 
 #define FIX2D(f) ((double)(int32_t)(f) / 65536.0)
@@ -74,6 +75,9 @@ static uint32_t font_id_ps(CFStringRef ps)
 	fonts[nfonts] = CFRetain(ps);
 	return nfonts++;
 }
+// The names of the listed fonts. GoldSrc asks for all of them when it starts, and each
+// takes macOS 1 ms, so they are looked up on all cores at once.
+static CFStringRef family_names[8192], full_names[8192];
 static int all_listed;
 static void list_all_fonts(void)
 {
@@ -82,6 +86,12 @@ static void list_all_fonts(void)
 	CFArrayRef a = CTFontManagerCopyAvailablePostScriptNames();
 	for (CFIndex i = 0; i < CFArrayGetCount(a); i++) font_id_ps(CFArrayGetValueAtIndex(a, i));
 	CFRelease(a);
+	dispatch_apply(nfonts - 1, DISPATCH_APPLY_AUTO, ^(size_t i) {
+		CTFontRef f = CTFontCreateWithName(fonts[i + 1], 12, NULL);
+		family_names[i + 1] = CTFontCopyName(f, kCTFontFamilyNameKey);
+		full_names[i + 1] = CTFontCopyName(f, kCTFontFullNameKey);
+		CFRelease(f);
+	});
 }
 static void t_ATSUFontCount(uint32_t *args, struct hres *r)
 {
@@ -102,6 +112,8 @@ static const uint32_t name_codes[3] = { 1, 4, 6 };
 static CFStringRef font_name(uint32_t id, uint32_t code)
 {
 	if (code == 6) return CFRetain(fonts[id]);
+	CFStringRef known = code == 1 ? family_names[id] : full_names[id];
+	if (known) return CFRetain(known);
 	CTFontRef f = CTFontCreateWithName(fonts[id], 12, NULL);
 	CFStringRef n = CTFontCopyName(f, code == 1 ? kCTFontFamilyNameKey : kCTFontFullNameKey);
 	CFRelease(f);
@@ -145,7 +157,6 @@ static void t_ATSUFindFontFromName(uint32_t *args, struct hres *r)
 static void forget_fonts(void);
 static void t_ATSFontActivateFromFileReference(uint32_t *args, struct hres *r)
 {
-	forget_fonts();
 	char path[PATH_MAX];
 	OLD_CALLS_BEGIN
 	const OSStatus found = FSRefMakePath(G2H(A(0)), (UInt8 *)path, sizeof path);
@@ -155,6 +166,7 @@ static void t_ATSFontActivateFromFileReference(uint32_t *args, struct hres *r)
 	CFErrorRef err = NULL;
 	bool ok = CTFontManagerRegisterFontsForURL(u, kCTFontManagerScopeProcess, &err) ||
 		  (err && CFErrorGetCode(err) == kCTFontManagerErrorAlreadyRegistered);
+	forget_fonts();
 	LOG("ATSFontActivateFromFileReference(%s): %s\n", path, ok ? "registered" : "failed");
 	if (err) CFRelease(err);
 	CFRelease(u);
@@ -164,7 +176,6 @@ static void t_ATSFontActivateFromFileReference(uint32_t *args, struct hres *r)
 
 static void t_ATSFontActivateFromMemory(uint32_t *args, struct hres *r)
 {
-	forget_fonts();
 	CFDataRef d = CFDataCreate(NULL, G2H(A(0)), A(1));
 	CGDataProviderRef p = CGDataProviderCreateWithCFData(d);
 	CGFontRef f = CGFontCreateWithDataProvider(p);
@@ -173,6 +184,7 @@ static void t_ATSFontActivateFromMemory(uint32_t *args, struct hres *r)
 	const bool known = f && (CTFontManagerRegisterGraphicsFont(f, &err) || !err || CFErrorGetCode(err) == kCTFontManagerErrorAlreadyRegistered);
 	OLD_CALLS_END
 	if (err) CFRelease(err);
+	forget_fonts();
 	if (!known) {
 		LOG("ATSFontActivateFromMemory: could not register a %u-byte font\n", A(1));
 		RET(-1);
@@ -222,7 +234,7 @@ static void t_ATSFontGetHorizontalMetrics(uint32_t *args, struct hres *r)
 
 // ---- styles and layouts ------------------------------------------------------
 struct style { uint32_t font; double size; int bold, italic, underline; float rgb[3]; };
-struct layout { UniChar *text; uint32_t len; struct style *style; CGContextRef ctx; CTLineRef line; };
+struct layout { UniChar *text; uint32_t len; struct style *style; CGContextRef ctx; CTLineRef line; dispatch_queue_t queue; };
 static struct style *styles[4096];
 static struct layout *layouts[4096];
 #define SBASE 0x57000000u
@@ -242,55 +254,142 @@ static struct look look_of(const struct style *s)
 	return (struct look){ s ? s->font : 0, (s && s->bold ? kCTFontBoldTrait : 0) | (s && s->italic ? kCTFontItalicTrait : 0), s ? s->size : 12 };
 }
 static int same_look(struct look a, struct look b) { return a.font == b.font && a.traits == b.traits && a.size == b.size; }
-static void forget_fonts(void)		// a font was added
+// Keep the lines the background pass already builds. Core Text layout objects
+// stay on their own serial queue. Only publish a complete set, so a first use
+// never has to wait for the worker to finish drawing this or another font.
+struct metric { CGGlyph glyph; bool valid; CGRect box; double advance; };
+struct letters {
+	struct style style;
+	CTFontRef font;
+	dispatch_queue_t queue;
+	atomic_bool ready;
+	CTLineRef lines[256];
+	struct metric metrics[512];
+};
+static struct letters *ahead[64];
+static unsigned nahead;
+static dispatch_queue_t worker;
+static atomic_uint font_generation;
+static void discard_letters(void *ctx)
 {
+	struct letters *a = ctx;
+	for (int i = 0; i < 256; i++) if (a->lines[i]) CFRelease(a->lines[i]);
+	CFRelease(a->font);
+	dispatch_release(a->queue);
+	free(a);
+}
+// Registration may happen on a different thread. Only the main thread
+// changes the caches. Retire old sets behind any jobs still filling them.
+static void forget_fonts(void)
+{
+	atomic_fetch_add(&font_generation, 1);
+}
+static void check_fonts(void)
+{
+	static unsigned seen;
+	unsigned generation = atomic_load(&font_generation);
+	if (generation == seen) return;
+	seen = generation;
+	while (nahead) dispatch_async_f(worker, ahead[--nahead], discard_letters);
 	for (int i = 0; i < 64; i++) if (kept_fonts[i].font) { CFRelease(kept_fonts[i].font); kept_fonts[i].font = NULL; }
 	for (int i = 0; i < 1024; i++) if (kept_lines[i].line) { CFRelease(kept_lines[i].line); kept_lines[i].line = NULL; }
 }
 
 static CTFontRef new_style_font(struct style *s);
 
-// The first drawing of a character takes 25 us, later ones 2, whichever thread drew
-// it first. GoldSrc draws each when it first appears, up to 50 in one frame, so its
-// fonts are drawn once in the background as soon as it has made them.
+static struct letters *prepared(struct style *s)
+{
+	struct look k = look_of(s);
+	for (unsigned i = 0; i < nahead; i++) {
+		struct letters *a = ahead[i];
+		if (same_look(look_of(&a->style), k)) return atomic_load(&a->ready) ? a : NULL;
+	}
+	return NULL;
+}
+static struct metric measure_glyph(CTFontRef f, CGGlyph g)
+{
+	struct metric m = { .glyph = g, .valid = true };
+	CTFontGetBoundingRectsForGlyphs(f, kCTFontOrientationHorizontal, &g, &m.box, 1);
+	m.advance = CTFontGetAdvancesForGlyphs(f, kCTFontOrientationHorizontal, &g, NULL, 1);
+	return m;
+}
 static void draw_all(void *ctx)
 {
 	@autoreleasepool {
-		struct style *s = ctx;
-		CTFontRef f = new_style_font(s);
+		struct letters *a = ctx;
+		struct style *s = &a->style;
+		CTFontRef f = a->font;
 		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
 		CGContextRef c = CGBitmapContextCreate(NULL, 128, 128, 8, 512, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
 		CGColorRef color = CGColorCreateGenericRGB(s->rgb[0], s->rgb[1], s->rgb[2], 1);
 		NSDictionary *at = @{ (id)kCTFontAttributeName: (id)f, (id)kCTForegroundColorAttributeName: (id)color };
-		for (UniChar ch = '!'; c && ch <= 0xff; ch++) {
-			if (ch > '~' && ch < 0xa1) continue;
+		for (UniChar ch = ' '; c && ch <= 0xff; ch++) {
+			if (ch > '~' && ch < 0xa0) continue;
 			NSAttributedString *as = [[NSAttributedString alloc] initWithString:[NSString stringWithCharacters:&ch length:1] attributes:at];
+			CTLineRef line = CTLineCreateWithAttributedString((CFAttributedStringRef)as);
+			CGContextSetTextPosition(c, 0, 32);
+			CTLineDraw(line, c);
+			a->lines[ch] = line;
+			[as release];
+			CGGlyph g;
+			if (CTFontGetGlyphsForCharacters(f, &ch, &g, 1)) a->metrics[g % 512] = measure_glyph(f, g);
+		}
+		// GoldSrc also asks for the closing record and two zero-filled records.
+		a->metrics[0] = measure_glyph(f, 0);
+		a->metrics[511] = measure_glyph(f, 0xffff);
+		CGColorRelease(color);
+		if (c) CGContextRelease(c);
+		CGColorSpaceRelease(space);
+	}
+}
+// The first letter of a script that the font does not have takes 3 to 11 ms, while Core Text
+// looks for another font; the next ones of that script take 0.1 ms. Players' names have them:
+// draw one of each here. Games draw the two halves of an emoji as letters of their own.
+static void meet_scripts(struct letters *a)
+{
+	static const UniChar one_of[] = {
+		0x3b5, 0x416, 0x531, 0x5d0, 0x627, 0x907, 0xe01, 0x10d0, 0x1234, 0x1d00, 0x1d40,		// Greek to Ethiopic, small capitals
+		0x2122, 0x2190, 0x2500, 0x25ba, 0x2605, 0x263a, 0x2620, 0x2665, 0x26a1, 0x2800, 0xa9c1, 0xfdfd,	// signs
+		0x3042, 0x30c4, 0x4e2d, 0x6587, 0x683c, 0xac00, 0xd4d0, 0xff03, 0xff21, 0xd83c, 0xd83d, 0xde00,	// East Asia, emoji
+	};
+	@autoreleasepool {
+		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+		CGContextRef c = CGBitmapContextCreate(NULL, 128, 128, 8, 512, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+		for (unsigned i = 0; c && i < sizeof one_of / sizeof *one_of; i++) {
+			NSAttributedString *as = [[NSAttributedString alloc] initWithString:[NSString stringWithCharacters:&one_of[i] length:1]
+										 attributes:@{ (id)kCTFontAttributeName: (id)a->font }];
 			CTLineRef line = CTLineCreateWithAttributedString((CFAttributedStringRef)as);
 			CGContextSetTextPosition(c, 0, 32);
 			CTLineDraw(line, c);
 			CFRelease(line);
 			[as release];
 		}
-		CGColorRelease(color);
 		if (c) CGContextRelease(c);
 		CGColorSpaceRelease(space);
-		CFRelease(f);
-		free(s);
 	}
 }
-static void draw_ahead(const struct style *s)
+static void prepare_letters(void *ctx)
 {
-	static struct look done[64];
-	static unsigned n;
+	struct letters *a = ctx;
+	dispatch_sync_f(a->queue, a, draw_all);
+	atomic_store(&a->ready, true);
+	meet_scripts(a);
+}
+static void draw_ahead(struct style *s)
+{
+	if (!main_thread()) return;
+	check_fonts();
 	struct look k = look_of(s);
-	if (!main_thread() || n == 64) return;
-	for (unsigned i = 0; i < n; i++) if (same_look(done[i], k)) return;
-	done[n++] = k;
-	static dispatch_queue_t queue;
-	if (!queue) queue = dispatch_queue_create("valve32.fonts", dispatch_queue_attr_make_with_qos_class(NULL, QOS_CLASS_UTILITY, 0));
-	struct style *copy = malloc(sizeof *copy);
-	*copy = *s;
-	dispatch_async_f(queue, copy, draw_all);
+	if (nahead == 64) return;
+	for (unsigned i = 0; i < nahead; i++) if (same_look(look_of(&ahead[i]->style), k)) return;
+	if (!worker) worker = dispatch_queue_create("valve32.fonts", dispatch_queue_attr_make_with_qos_class(NULL, QOS_CLASS_UTILITY, 0));
+	struct letters *a = calloc(1, sizeof *a);
+	if (!a) return;
+	a->style = *s;
+	a->font = new_style_font(s);
+	a->queue = dispatch_queue_create("valve32.letters", NULL);
+	ahead[nahead++] = a;
+	dispatch_async_f(worker, a, prepare_letters);
 }
 
 static void t_ATSUCreateStyle(uint32_t *args, struct hres *r)
@@ -344,6 +443,8 @@ static void forget_line(struct layout *l)
 {
 	if (l->line) CFRelease(l->line);
 	l->line = NULL;
+	if (l->queue) dispatch_release(l->queue);
+	l->queue = NULL;
 }
 // ATSUI keeps the program's pointer; here the text is copied
 static void set_text(struct layout *l, g32 text, uint32_t off, uint32_t len, uint32_t total)
@@ -390,7 +491,7 @@ static void t_ATSUDisposeTextLayout(uint32_t *args, struct hres *r)
 {
 	struct layout *l = L(A(0));
 	if (l) {
-		if (l->line) CFRelease(l->line);
+		forget_line(l);
 		free(l->text);
 		free(l);
 		layouts[A(0) - LBASE] = NULL;
@@ -419,6 +520,7 @@ static CTFontRef new_style_font(struct style *s)
 static CTFontRef style_font(struct style *s)
 {
 	if (!main_thread()) return new_style_font(s);
+	check_fonts();
 	struct look k = look_of(s);
 	unsigned at = (k.font * 31 + (unsigned)k.traits * 7 + (unsigned)(k.size * 4)) % 64;
 	if (!kept_fonts[at].font || !same_look(kept_fonts[at].look, k)) {
@@ -432,6 +534,15 @@ static CTLineRef layout_line(struct layout *l)
 {
 	if (l->line) return l->line;
 	if (l->len != 1 || !main_thread()) return l->line = new_line(l);
+	check_fonts();
+	if (l->style && l->text[0] < 256) {
+		struct letters *a = prepared(l->style);
+		if (a && a->lines[l->text[0]] && !memcmp(a->style.rgb, l->style->rgb, sizeof a->style.rgb)) {
+			dispatch_retain(a->queue);
+			l->queue = a->queue;
+			return l->line = CFRetain(a->lines[l->text[0]]);
+		}
+	}
 	struct look k = look_of(l->style);
 	static const float black[3];
 	const float *rgb = l->style ? l->style->rgb : black;
@@ -442,6 +553,12 @@ static CTLineRef layout_line(struct layout *l)
 		memcpy(kept_lines[at].rgb, rgb, sizeof black);
 	}
 	return l->line = CFRetain(kept_lines[at].line);
+}
+static void use_line(struct layout *l, void (^use)(CTLineRef))
+{
+	CTLineRef line = layout_line(l);
+	if (l->queue) dispatch_sync(l->queue, ^{ use(line); });
+	else use(line);
 }
 static CTLineRef new_line(struct layout *l)
 {
@@ -491,21 +608,20 @@ static void t_ATSUDrawText(uint32_t *args, struct hres *r)
 	struct layout *l = L(A(0));
 	if (!l || !l->ctx) { RET(-8790); return; }	// kATSUInvalidTextLayoutErr
 	CGContextSetTextMatrix(l->ctx, CGAffineTransformIdentity);
-	CTLineRef line = layout_line(l);
-	double x = FIX2D(A(3));
-	if (x == 0 && one_character(l)) x = -left_out(CTLineGetBoundsWithOptions(line, kCTLineBoundsUseGlyphPathBounds));
-	CGContextSetTextPosition(l->ctx, x, FIX2D(A(4)));
-	CTLineDraw(line, l->ctx);
+	double start = FIX2D(A(3));
+	int adjust = start == 0 && one_character(l);
+	use_line(l, ^(CTLineRef line) {
+		double x = adjust ? -left_out(CTLineGetBoundsWithOptions(line, kCTLineBoundsUseGlyphPathBounds)) : start;
+		CGContextSetTextPosition(l->ctx, x, FIX2D(A(4)));
+		CTLineDraw(line, l->ctx);
+	});
 	full_color(l);
 	RET(0);
 }
 
 // glyph records for the whole line, plus a closing record at the line's end
-static void t_ATSUDirectGetLayoutDataArrayPtrFromTextLayout(uint32_t *args, struct hres *r)
+static void glyph_records(CTLineRef line, uint32_t len, uint32_t *args)
 {
-	struct layout *l = L(A(0));
-	if (!l || A(2) != 100) { *(g32 *)G2H(A(3)) = 0; *(uint32_t *)G2H(A(4)) = 0; RET(l ? -8800 : -8790); return; }
-	CTLineRef line = layout_line(l);
 	CFArrayRef runs = CTLineGetGlyphRuns(line);
 	CFIndex total = CTLineGetGlyphCount(line);
 	// GoldSrc asks for the metrics of 4 glyphs of a single character and uses the
@@ -534,13 +650,20 @@ static void t_ATSUDirectGetLayoutDataArrayPtrFromTextLayout(uint32_t *args, stru
 	}
 	uint8_t *e = rec + total * 14;
 	uint16_t del = 0xffff;						// kATSDeletedGlyphcode
-	uint32_t end = l->len * 2;
+	uint32_t end = len * 2;
 	int32_t width = (int32_t)(CTLineGetTypographicBounds(line, NULL, NULL, NULL) * 65536.0);
 	memcpy(e, &del, 2);
 	memcpy(e + 6, &end, 4);
 	memcpy(e + 10, &width, 4);
 	*(g32 *)G2H(A(3)) = arr;
 	*(uint32_t *)G2H(A(4)) = (uint32_t)total + 1;
+}
+
+static void t_ATSUDirectGetLayoutDataArrayPtrFromTextLayout(uint32_t *args, struct hres *r)
+{
+	struct layout *l = L(A(0));
+	if (!l || A(2) != 100) { *(g32 *)G2H(A(3)) = 0; *(uint32_t *)G2H(A(4)) = 0; RET(l ? -8800 : -8790); return; }
+	use_line(l, ^(CTLineRef line) { glyph_records(line, l->len, args); });
 	RET(0);
 }
 static void t_ATSUDirectReleaseLayoutDataArrayPtr(uint32_t *args, struct hres *r)
@@ -554,12 +677,16 @@ static void glyph_metrics(struct style *s, uint32_t n, g32 glyphs, uint32_t stri
 			  void (*put)(uint32_t i, CTFontRef f, CGGlyph g, CGRect bb, double adv, void *ctx), void *ctx)
 {
 	CTFontRef f = style_font(s);
+	struct letters *a = main_thread() ? prepared(s) : NULL;
 	for (uint32_t i = 0; i < n; i++) {
 		CGGlyph g = *(uint16_t *)G2H(glyphs + i * (stride ? stride : 2));
-		CGRect bb;
-		CTFontGetBoundingRectsForGlyphs(f, kCTFontOrientationHorizontal, &g, &bb, 1);
-		double adv = CTFontGetAdvancesForGlyphs(f, kCTFontOrientationHorizontal, &g, NULL, 1);
-		put(i, f, g, bb, adv, ctx);
+		struct metric *m = a ? &a->metrics[g % 512] : NULL;
+		struct metric fallback;
+		if (!m || !m->valid || m->glyph != g) {
+			fallback = measure_glyph(f, g);
+			m = &fallback;
+		}
+		put(i, f, g, m->box, m->advance, ctx);
 	}
 	CFRelease(f);
 }
@@ -672,8 +799,8 @@ static void t_ATSUMeasureTextImage(uint32_t *args, struct hres *r)
 {
 	struct layout *l = L(A(0));
 	if (!l) { RET(-8790); return; }
-	CGFloat asc = 0, desc = 0;
-	double w = CTLineGetTypographicBounds(layout_line(l), &asc, &desc, NULL);
+	__block CGFloat asc = 0, desc = 0, w = 0;
+	use_line(l, ^(CTLineRef line) { w = CTLineGetTypographicBounds(line, &asc, &desc, NULL); });
 	double x = FIX2D(A(3)), y = FIX2D(A(4));
 	int16_t *rc = G2H(A(5));
 	rc[0] = (int16_t)floor(y - asc);
@@ -687,8 +814,8 @@ static void t_ATSUGetUnjustifiedBounds(uint32_t *args, struct hres *r)
 	// layout, start, length, *before, *after, *ascent, *descent (Fixed)
 	struct layout *l = L(A(0));
 	if (!l || !l->text) { RET(-8790); return; }
-	CGFloat asc = 0, desc = 0;
-	double w = CTLineGetTypographicBounds(layout_line(l), &asc, &desc, NULL);
+	__block CGFloat asc = 0, desc = 0, w = 0;
+	use_line(l, ^(CTLineRef line) { w = CTLineGetTypographicBounds(line, &asc, &desc, NULL); });
 	const double v[4] = { 0, w, asc, desc };
 	for (int k = 0; k < 4; k++)
 		if (A(3 + k)) *(int32_t *)G2H(A(3 + k)) = (int32_t)(v[k] * 65536.0);

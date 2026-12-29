@@ -17,7 +17,7 @@
       "rate 100000",
       "cl_cmdrate 102",
       "cl_updaterate 102",
-      "ex_interp 0.01"
+      "ex_interp 0.03"
     ],
     "goldsrc": [
       "rate 100000",

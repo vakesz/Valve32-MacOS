@@ -14,11 +14,16 @@ typedef uint32_t g32;	// a guest (32-bit) address
 void die(const char *fmt, ...) __attribute__((noreturn, format(printf, 1, 2)));
 extern int verbose;
 extern uint32_t frames_shown;
+void playtrace_start(void);	// diagnostic: VALVE32_PLAYTRACE
+void playtrace_mouse(double made, double x, double y);
+void playtrace_packet(int bytes);
+extern void (*valve32_on_present)(void) __attribute__((weak_import));	// present.c
 void frame_shown(void);		// frames.c: counts it, with VALVE32_FRAMESTATS
 enum {
 	CS16 = 1, HALF_LIFE = 2, TFC = 4, DOD = 8, DMC = 16, OPPOSING_FORCE = 32, RICOCHET = 64, BLUE_SHIFT = 128,
 	CONDITION_ZERO = 256, DELETED_SCENES = 512, ALL_GOLDSRC = 1023
 };
+extern int muted;		// VALVE32_MUTE or VALVE32_QUIET: plays nothing
 extern int quiet;		// VALVE32_QUIET: a test run that leaves the user's sound, pointer and front window alone
 extern int playing_goldsrc;	// one of these, or 0 for any other program: turns on what is made for them
 #define LOG(...) do { if (verbose) fprintf(stderr, "[valve32] " __VA_ARGS__); } while (0)

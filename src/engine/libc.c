@@ -110,7 +110,7 @@ static FILE *shipped_shader_list(const char *path)
 	return f;
 }
 
-uint32_t files_created;
+_Atomic uint32_t files_created;
 static void t_fopen(uint32_t *args, struct hres *r)
 {
 	FILE *f = fopen(G2H(A(0)), G2H(A(1)));

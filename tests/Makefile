@@ -17,21 +17,31 @@ TRAMP = $(ENGINE)/tramp.s
 RUN = arch -x86_64
 
 # Not one bit may differ from the game's code, unless the test's head says otherwise.
-AGAINST_GAME = goldsrc-copies goldsrc-exact goldsrc-hulls goldsrc-light goldsrc-water goldsrc-weapons goldsrc-x87-exact
-TESTS = bone-math studio-mesh x87-exact char-width $(AGAINST_GAME) goldsrc-particles goldsrc-avatar x87sse x87-render x87-any
+AGAINST_GAME = goldsrc-copies goldsrc-exact goldsrc-hulls goldsrc-light goldsrc-loading goldsrc-text-pages goldsrc-water goldsrc-weapons goldsrc-x87-exact
+TESTS = bone-math goldsrc-voice server-browser studio-mesh x87-exact char-width $(AGAINST_GAME) goldsrc-particles goldsrc-avatar x87sse x87-render x87-any
 
-all: $(TESTS)
+all: $(TESTS) ats-letters
+
+.PHONY: ats-letters
+ats-letters: $(OUT)/ats-letters
+	$(RUN) $< $(ARGS)
+
+$(OUT)/ats-letters: test-ats-letters.m $(ENGINE)/ats.m $(ENGINE)/thunks.h $(ENGINE)/valve32.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) $< $(LOW) -Wl,-dead_strip -framework Foundation -framework CoreText -framework ApplicationServices -framework Carbon -o $@
+	@codesign --force --sign - $@ 2> /dev/null
 
 # The program of each test: tests/test-NAME.c, with the x87 translator and the mode switch
 SOURCES = $(ENGINE)/x87sse.c $(TRAMP)
 LINK = $(LOW)
 BINARIES = $(TESTS:%=$(OUT)/%)
-$(OUT)/bone-math: SOURCES =
-$(OUT)/bone-math: LINK =
+$(OUT)/bone-math $(OUT)/goldsrc-voice $(OUT)/server-browser: SOURCES =
+$(OUT)/bone-math $(OUT)/goldsrc-voice $(OUT)/server-browser: LINK =
 $(OUT)/studio-mesh: SOURCES =
 $(OUT)/studio-mesh: LINK = $(LOW) -Wl,-dead_strip -framework OpenGL
 $(OUT)/studio-mesh: CFLAGS = -O1 $(WARN) -DGL_SILENCE_DEPRECATION
 $(OUT)/goldsrc-hulls: CFLAGS = -O2 -Wall -Wextra -Werror -Wno-unused-function
+$(OUT)/goldsrc-loading: LINK = $(LOW) -lz
 $(OUT)/goldsrc-particles $(OUT)/x87-any: SOURCES = $(TRAMP)
 $(OUT)/goldsrc-avatar: SOURCES = $(TRAMP) $(ENGINE)/reserve.s
 $(OUT)/goldsrc-avatar: LINK = $(ENGINE_LDFLAGS)
@@ -45,7 +55,7 @@ $(BINARIES): $(OUT)/%: test-%.c $(wildcard *.h $(ENGINE)/*.[ch] ../src/patches/*
 $(ENGINE)/fastlibc.h:
 	$(MAKE) -C .. src/engine/fastlibc.h
 
-bone-math studio-mesh x87-exact: %: $(OUT)/%
+bone-math goldsrc-voice server-browser studio-mesh x87-exact: %: $(OUT)/%
 	$(RUN) $< $(ARGS)
 
 char-width $(AGAINST_GAME): %: $(OUT)/%

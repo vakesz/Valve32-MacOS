@@ -336,7 +336,6 @@ static struct hfn gl[] = {
 	G("_glTexGeni", NULL, "v:uui"),
 	G("_glTexGeniv", NULL, "v:uup"),
 	G("_glTexImage1D", NULL, "v:uiiiiuup"),
-	G("_glTexImage2D", NULL, "v:uiiiiiuup"),
 	G("_glTexImage3D", NULL, "v:uiiiiiiuup"),
 	G("_glTexParameterf", NULL, "v:uuf"),
 	G("_glTexParameterfv", NULL, "v:uup"),

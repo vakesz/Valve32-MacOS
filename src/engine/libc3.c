@@ -32,7 +32,7 @@ static int32_t w_recv(int fd, void *b, uint32_t n, int fl) { return (int32_t)rec
 static int32_t w_sendto(int fd, const void *b, uint32_t n, int fl, const struct sockaddr *a, uint32_t al)
 { return (int32_t)sendto(fd, b, n, fl, a, al); }
 static int32_t w_recvfrom(int fd, void *b, uint32_t n, int fl, struct sockaddr *a, socklen_t *al)
-{ return (int32_t)recvfrom(fd, b, n, fl, a, al); }
+{ int32_t got = (int32_t)recvfrom(fd, b, n, fl, a, al); playtrace_packet(got); return got; }
 static int is_timeval_opt(int level, int opt) { return level == SOL_SOCKET && (opt == SO_RCVTIMEO || opt == SO_SNDTIMEO); }
 static void t_setsockopt(uint32_t *args, struct hres *r)
 {

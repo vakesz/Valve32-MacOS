@@ -45,7 +45,33 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
 - **Textures of models** (`src/patches/goldsrc_model_textures.c`): many models have
   them in a second file, which the engine reads when it first draws the model.
   They are loaded with the level instead, and so are the marks of shots, blood
-  and explosions, which the engine reads when the first of each is made.
+  and explosions, which the engine reads when the first of each is made, and the
+  smoke of Counter-Strike's grenades and the picture of the map from above.
+- **Loading** (`src/patches/goldsrc_loading.c`): the colors of a texture are worked out
+  once instead of for every pixel, files are checked with the CRC-32 of macOS, and
+  Steam is asked once in ten seconds, not for every model, whether the player owns
+  Condition Zero.
+- **Memory** (`src/patches/goldsrc_memory.c`): the engine takes 40 MB for models and
+  sounds, less than a level of Counter-Strike has, and read what did not fit again in
+  the middle of a fight. It gets 512 MB of address space.
+- **Files that are missing** (`src/patches/goldsrc_files.c`): the engine looks in 12
+  places for each and reads whole folders for a name in other capitals. A missing file
+  is remembered for ten seconds, or until the game writes a file.
+- **Spawning** (`src/patches/goldsrc_spawn.c`): Counter-Strike reads the map's
+  description again for every changed line of the scoreboard, and searches all the map's
+  entities for a spectator's place whenever a round starts. The first is kept for ten seconds, the second for good. A build with
+  `make app CC="clang -DCHECK_PATCHES"` compares the second with the game's own.
+- **Scoreboard** (`src/patches/goldsrc_client.c`): the server sends every player's score in
+  a message of its own when a round starts. The open scoreboard is updated once, in the next
+  frame, not after each message.
+- **Voices** (`src/patches/goldsrc_voice.c`): Steam unpacks speech on another thread
+  (`steam_speech` in `src/engine/steam.c`), and it is converted in one pass. No news is
+  collected from Steam meanwhile, because Steam lets only one of them in at a time.
+- **Names in other scripts** (`src/engine/ats.m`): with the letters of a new font, a thread
+  also draws one letter of each common script, so that finding a font for it takes no frame.
+- **Text pages** (`src/patches/goldsrc_text_pages.c`): a new letter goes into any
+  texture with room for it, not only the newest, and `src/engine/gl_upload.c` makes
+  empty ones along with the level.
 - **Texture names** (`src/engine/gl_upload.c`): asking the driver for a name makes it
   finish its work first, so names are asked for 2048 at a time.
 - **Models** (`src/patches/goldsrc_lambert.c`): meshes are lit and drawn from a
@@ -66,6 +92,11 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
   things run into is found by `SV_RecursiveHullCheck`, a near copy of the one player
   movement uses. `src/guest/fastlibc.c` has both. They differ in three ways: how far they
   step back from a wall, what counts as see-through, and a hull of a single node.
+- **Server browser** (`src/engine/server_browser.c`): the Internet tab filters out fake-port
+  redirect farms (50+ ports per IP, spoofed `EDF`, rotating names/maps, fake player lists and
+  all-bot servers) and supplements Steam's saturated list for Counter-Strike 1.6 with verified
+  servers from Tsarvar (including Hungary, KZ, Bhop, Surf, HnS, Mix and nearby EU regions).
+  `VALVE32_RAW_SERVERS=1` turns this off.
 - **Folders as files** (`t_fopen` in `src/engine/libc.c`): macOS opens a folder like a file.
   Day of Defeat asks for one when a demo starts and stopped with "bad path name", so
   here the folder counts as missing.
@@ -134,6 +165,10 @@ neighbors overlap by one pixel.
 - The launcher adds `-insecure` unless it is started with `-steam`, as Steam does, and then
   cannot join secured servers. So `config/games.json` has `-steam` for it.
 
+- The Internet server browser (`src/engine/server_browser.c`) filters out redirect farms and
+  non-Steam v34 servers (`protocol 7`, missing SteamID `EDF` bit), supplements Steam with verified
+  Tsarvar lists (Hungary, Bhop, Surf, KZ, Mix and EU), and keeps servers with up to 7 replay or
+  SourceTV bots when no humans are connected. `VALVE32_RAW_SERVERS=1` turns this off.
 - Maps and sounds of a server come over HTTP through libcurl, which `src/engine/curl.c` passes on
   to the Mac's own. They land in `cstrike/download`. With `cl_downloadfilter "none"` the
   game does not try and stops with "Map is missing".
@@ -313,6 +348,9 @@ Day of Defeat: Source, Half-Life 2: Deathmatch and Half-Life Deathmatch: Source.
   overwritten right after.
 - Its options for more threads (`r_threaded_renderables`, `snd_mix_async` and
   others) do not make it faster, and `cl_threaded_bone_setup` is not available.
+- The Internet server browser (`src/engine/server_browser.c`) applies a light Steam-only filter
+  (drops 50+ port farms, checks Source `EDF` and rotating names, allows up to 100 slots and up to
+  4 replay/SourceTV bots). `VALVE32_RAW_SERVERS=1` turns this off.
 - With `-insecure` it starts without contacting VAC-secured servers.
 - Source games do not start while the display is asleep: macOS then has no
   renderer for it. They say that OS X 10.6.7 is needed, or crash. Run tests under
@@ -337,7 +375,7 @@ the line goes into `userconfig.cfg` as well.
 
 | Game | `rate` | `cl_cmdrate`, `cl_updaterate` | Interpolation |
 |---|---|---|---|
-| Counter-Strike 1.6, Condition Zero | 100000 | 102 | `ex_interp 0.01` |
+| Counter-Strike 1.6, Condition Zero | 100000 | 102 | `ex_interp 0.03` |
 | Day of Defeat, Team Fortress Classic, Deathmatch Classic, Ricochet | 100000 | 102 | `ex_interp 0.04` |
 | Half-Life, Opposing Force | 100000 | 102 | the game's own 0.1 |
 | Counter-Strike: Source, Team Fortress 2, Day of Defeat: Source, both Source Deathmatches | 200000 | 66 | `cl_interp 0`, `cl_interp_ratio 2` |
@@ -347,8 +385,10 @@ the line goes into `userconfig.cfg` as well.
 - GoldSrc takes a `rate` of at most 100000 and a `cl_updaterate` of at most 102. The server
   lowers the update rate to its `sv_maxupdaterate`, which is 30 unless its owner raised it.
 - `ex_interp` is how far in the past others are drawn. It has to cover the time between two
-  updates: 0.01 fits the 100 updates that Counter-Strike servers usually send, 0.04 also a
-  server with 30. The engine does not let it go below 1 / `cl_updaterate`. Half-Life and Opposing Force
+  updates, also when one comes late: past the newest update others stand still. Counter-Strike
+  servers usually send 100 a second, but in recordings from them 0.01 had run out 13 to 22% of
+  the time, 0.02 up to 4% and 0.03 under 2%. The server is told the value with every command,
+  so shots still hit what is seen. 0.04 also covers a server with 30 updates. The engine does not let it go below 1 / `cl_updaterate`. Half-Life and Opposing Force
   keep 0.1 because their campaigns use the same files.
 - Source servers send at most one update per tick, so the rates are the tick rate: 66, 60 in
   Portal 2 and 30 in Left 4 Dead. The defaults are 30 commands and 20 updates.

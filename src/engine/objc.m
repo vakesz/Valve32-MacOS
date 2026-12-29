@@ -672,6 +672,8 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 		if (selname[0] == 'n' && target == NSApp && !strcmp(selname, "nextEventMatchingMask:untilDate:inMode:dequeue:")) {
 			NSEvent *e = [NSApp nextEventMatchingMask:ga[0] untilDate:objc_unwrap(ga[1]) inMode:objc_unwrap(ga[2]) dequeue:(ga[3] & 0xff) != 0];
 			if (clear_view && e) follow_pointer();
+			if (e && (e.type == NSEventTypeMouseMoved || e.type == NSEventTypeLeftMouseDragged || e.type == NSEventTypeRightMouseDragged || e.type == NSEventTypeOtherMouseDragged))
+				playtrace_mouse(e.timestamp, e.deltaX, e.deltaY);
 			r->rax = objc_wrap(e);
 			sync_nsapp();
 			return;

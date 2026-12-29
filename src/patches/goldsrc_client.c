@@ -10,6 +10,10 @@
 // a later scoreboard update tries again. src/engine/steam.c asks Steam on another thread, so a
 // player's first answer is always "not yet"; the scoreboard then updates once more as
 // soon as there is something new to show, not a second later.
+//
+// At the start of a round the server sends the score of each player in a message of its own,
+// and the whole scoreboard was updated after each: 14 ms in one frame with 24 players. It is
+// now updated once, by the open scoreboard's own check in the next frame.
 #include "../engine/patches.h"
 #include <string.h>
 #include <time.h>
@@ -20,6 +24,18 @@ extern g32 steam_later_return;
 extern void (*steam_answers_came)(void);
 static g32 next_update;	// when an open scoreboard updates next; it does so once a second
 static void answers_came(void) { *(float *)G2H(next_update) = 0; }
+
+// CounterStrikeViewport::MsgFunc_ScoreInfo calls (*this->scoreboard)->Update(server's name, teams, spectator)
+static int one_update(struct image *img)
+{
+ enum { FROM = 0xd3, TO = 0x120 };	// the code that collects what Update wants, and the call
+ static const uint8_t before[] = {0x8b, 0x07, 0x8b, 0x5f, 0x28, 0x8b, 0x0b, 0x8b, 0x49, 0x04}, call[] = {0xff, 0x55, 0xec};
+ const g32 fn = macho_local_sym(img, "__ZN21CounterStrikeViewport17MsgFunc_ScoreInfoEPKciPv");
+ if (!fn || memcmp(G2H(fn + FROM), before, sizeof before) || memcmp(G2H(fn + TO - sizeof call), call, sizeof call)) return 0;
+ static const uint8_t due[] = {0xc7, 0x87, 0x14, 0x07, 0, 0, 0, 0, 0, 0, 0xeb, TO - FROM - 12};	// movl $0,0x714(%edi); jmp TO
+ memcpy(G2H(fn + FROM), due, sizeof due);
+ return 1;
+}
 
 static int image_ready(g32 handle)
 {
@@ -103,7 +119,10 @@ static int apply(struct image *img)
  if (friend && !memcmp(G2H(friend + 0xcf), "\xff\xd1", 2)) steam_later_return = friend + 0xd1;
  g32 tick = macho_local_sym(img, "__ZN20TeamFortressViewport6OnTickEv"), viewport = macho_local_sym(img, "__ZL35__g_CounterStrikeViewport_singleton");
  static const uint8_t compare[] = {0xd9, 0x86, 0x14, 0x07, 0, 0};	// flds 0x714(%esi)
- if (tick && viewport && !memcmp(G2H(tick + 0xdb), compare, sizeof compare)) next_update = viewport + 0x714, steam_answers_came = answers_came;
+ if (tick && viewport && !memcmp(G2H(tick + 0xdb), compare, sizeof compare)) {
+  next_update = viewport + 0x714, steam_answers_came = answers_came;
+  ok &= one_update(img);
+ }
  return ok;
 }
 const struct guest_patch patch_goldsrc_client = {

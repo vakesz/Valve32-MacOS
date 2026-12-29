@@ -85,7 +85,21 @@ struct NetworkConfigTests {
         try GameLaunch.prepare(game, in: box.url, catalog: try realCatalog())
         #expect(try box.read("cstrike/autoexec.cfg") == "exec valve32_network.cfg\nsensitivity 3\n")
         #expect(try box.read("cstrike/userconfig.cfg") == "exec valve32_network.cfg\nname x\n")
-        #expect(try box.read("cstrike/valve32_network.cfg").contains("ex_interp \"0.01\"\n"))
+        #expect(try box.read("cstrike/valve32_network.cfg").contains("ex_interp \"0.03\"\n"))
+    }
+
+    @Test func updatesOnlyAnUntouchedFile() throws {
+        let game = try #require(try realCatalog().game("cs16")), file = "cstrike/valve32_network.cfg"
+        try GameLaunch.prepare(game, in: box.url, catalog: try realCatalog())
+        let today = try box.read(file), earlier = today.replacingOccurrences(of: "0.03", with: "0.01")
+        try box.write(earlier, to: file)
+        try GameLaunch.prepare(game, in: box.url, catalog: try realCatalog())
+        #expect(try box.read(file) == today)
+        let changed = earlier.replacingOccurrences(of: "rate \"100000\"", with: "rate \"50000\"")
+        #expect(changed != earlier)
+        try box.write(changed, to: file)
+        try GameLaunch.prepare(game, in: box.url, catalog: try realCatalog())
+        #expect(try box.read(file) == changed)
     }
 
     @Test func neverWritesTwice() throws {

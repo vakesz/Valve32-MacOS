@@ -9,9 +9,9 @@
 // a quiet test run plays silence, which is 0x80 in 8 bits
 static void w_alBufferData(ALuint buffer, ALenum format, const void *data, ALsizei size, ALsizei rate)
 {
-	void *silence = quiet && data && size > 0 ? malloc((size_t)size) : NULL;
+	void *silence = muted && data && size > 0 ? malloc((size_t)size) : NULL;
 	if (silence) memset(silence, format == AL_FORMAT_MONO8 || format == AL_FORMAT_STEREO8 ? 0x80 : 0, (size_t)size);
-	if (silence || !quiet) alBufferData(buffer, format, silence ? silence : data, size, rate);
+	if (silence || !muted) alBufferData(buffer, format, silence ? silence : data, size, rate);
 	free(silence);
 }
 

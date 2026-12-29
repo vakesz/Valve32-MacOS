@@ -10,6 +10,7 @@
 // - Callback payloads use #pragma pack(4) on macOS, the same layout in 32 and
 //   64-bit, so they are copied as bytes; only CallbackMsg_t itself is converted.
 #include "steam.h"
+#include "server_browser.h"
 #include <dispatch/dispatch.h>
 #include <dlfcn.h>
 #include <string.h>
@@ -488,26 +489,47 @@ static int server_browser(const struct smethod *m, void *fn, void *self, uint32_
 {
 	const char *n = m->name;
 	if (!strncmp(n, "Request", 7) && strstr(n, "ServerList")) {
-		void *req;
+		void *req = NULL;
 		if (!strcmp(n, "RequestLANServerList")) {
 			req = ((void *(*)(void *, uint32_t, void *))fn)(self, args[1], resp_proxy(args[2], LIST_RESP));
 		} else {
-			// (app, MatchMakingKeyValuePair_t **filters, count, response): the
-			// pairs (two char[256]) are the same on both sides, the array is not
+			// (app, MatchMakingKeyValuePair_t **ppchFilters, count, response):
+			// *ppchFilters points to a contiguous array of `count` pairs.
 			uint32_t cnt = args[3];
-			void **filters = cnt ? calloc(cnt, sizeof *filters) : NULL;
-			for (uint32_t i = 0; i < cnt; i++) filters[i] = G2H(((g32 *)G2H(args[2]))[i]);
-			req = ((void *(*)(void *, uint32_t, void **, uint32_t, void *))fn)(self, args[1], filters, cnt,
-										 resp_proxy(args[4], LIST_RESP));
-			free(filters);
+			const struct sb_kv *pairs = (cnt && args[2]) ? G2H(*(g32 *)G2H(args[2])) : NULL;
+			void *rp = resp_proxy(args[4], LIST_RESP);
+			if (!strcmp(n, "RequestInternetServerList"))
+				req = sb_request_internet(self, fn, args[1], pairs, cnt, rp,
+							  (sb_responded_fn)lr_responded, (sb_complete_fn)lr_complete);
+			if (!req) {
+				const void *farr[1] = { pairs };
+				const void **filters = pairs ? farr : NULL;
+				req = ((void *(*)(void *, uint32_t, const void **, uint32_t, void *))fn)(
+					self, args[1], filters, cnt, rp);
+			}
 		}
 		r->rax = req ? hobj_wrap(req) : 0;
 		return 1;
 	}
 	if (!strcmp(n, "GetServerDetails")) {
-		void *item = ((void *(*)(void *, void *, int))fn)(self, hobj_unwrap(args[1]), (int)args[2]);
+		void *req = hobj_unwrap(args[1]);
+		const void *item = sb_is_ours(req) ? sb_get_details(req, (int)args[2])
+						   : ((void *(*)(void *, void *, int))fn)(self, req, (int)args[2]);
 		r->rax = gsi_to_guest(item);
 		return 1;
+	}
+	if (!strcmp(n, "GetServerCount") || !strcmp(n, "IsRefreshing") || !strcmp(n, "CancelQuery") ||
+	    !strcmp(n, "RefreshQuery") || !strcmp(n, "ReleaseRequest") || !strcmp(n, "RefreshServer")) {
+		void *req = hobj_unwrap(args[1]);
+		if (sb_is_ours(req)) {
+			if (!strcmp(n, "GetServerCount")) r->rax = (uint32_t)sb_get_count(req);
+			else if (!strcmp(n, "IsRefreshing")) r->rax = (uint32_t)sb_is_refreshing(req);
+			else if (!strcmp(n, "CancelQuery")) sb_cancel(req);
+			else if (!strcmp(n, "RefreshQuery")) sb_refresh_query(req);
+			else if (!strcmp(n, "RefreshServer")) sb_refresh_server(req, (int)args[2]);
+			else sb_release(req);
+			return 1;
+		}
 	}
 	int kind = !strcmp(n, "PingServer") ? PING_RESP : !strcmp(n, "PlayerDetails") ? PLAYERS_RESP :
 		   !strcmp(n, "ServerRules") ? RULES_RESP : -1;
@@ -803,6 +825,9 @@ static void leave(void *fn, const struct smethod *m, const char *name, uint32_t 
 // so for 4 ms after the last time there was nothing the answer stays "nothing". Packets are
 // mostly answers to packets: when none came for two seconds, that is 100 ms.
 enum { REST = 4000000, LONG_REST = 100000000 };
+int *steam_speech;				// see unpack_speech
+static dispatch_queue_t speech_queue;
+static _Atomic int speech_open;
 static uint64_t nanoseconds(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
 
 static int rests(const struct smethod *m, void *fn, void *self, const char *name, uint32_t *args, struct hres *r)
@@ -823,6 +848,7 @@ static int rests(const struct smethod *m, void *fn, void *self, const char *name
 		return 1;
 	}
 	if (m->name[0] == 'R' && !strcmp(m->name, "RunFrame") && !strncmp(name, "steam:SteamUtils", 16)) {
+		if (on_main_thread() && speech_open) return 1;
 		if (work.self == self && nanoseconds() - work.at < REST) return 1;
 		call_sig(fn, m->sig, name, args, r);
 		work.self = self, work.at = nanoseconds();
@@ -914,6 +940,27 @@ static int about_files(const struct smethod *m, const struct hfn *h, void *fn, v
 	return 1;
 }
 
+// Steam takes 1 ms to unpack a piece of speech, and up to 14 ms now and then. A patch that
+// can use it later points steam_speech to a number during the call. That becomes 1 when the
+// speech is there, or -1 if Steam cannot unpack it; the calls are answered in their order.
+// Steam makes the game's own questions wait meanwhile, so its news is collected after that.
+static void unpack_speech(const struct smethod *m, const struct hfn *h, void *fn, const uint32_t *args, struct hres *r)
+{
+	if (!speech_queue) speech_queue = dispatch_queue_create("valve32.steam.speech", dispatch_queue_attr_make_with_qos_class(NULL, QOS_CLASS_USER_INITIATED, 0));
+	struct call { uint32_t args[7]; } call;
+	memcpy(call.args, args, sizeof call.args);
+	int *done = steam_speech;
+	speech_open++;
+	dispatch_async(speech_queue, ^{
+		struct call mine = call;
+		struct hres result = { 0 };
+		call_sig(fn, m->sig, h->name, mine.args, &result);
+		__atomic_store_n(done, (uint32_t)result.rax ? -1 : 1, __ATOMIC_RELEASE);
+		speech_open--;
+	});
+	r->rax = 0;
+}
+
 static void steam_method(struct hfn *h, uint32_t *args, struct hres *r)
 {
 	const struct smethod *m = h->ctx;
@@ -939,10 +986,16 @@ static void steam_method(struct hfn *h, uint32_t *args, struct hres *r)
 	}
 	if (about_files(m, h, fn, self, r)) return;
 	if (m->name[0] == 'F' && on_main_thread() && filtered(m, fn, self, h->name, args, r)) return;
+	if (steam_speech && on_main_thread() && !strcmp(m->name, "DecompressVoice")) { unpack_speech(m, h, fn, args, r); return; }
 	int q = on_main_thread() ? question_of(m) : -1;
 	if (q >= 0) { ask_or_remember((enum question)q, fn, m, self, h->name, args, r); return; }
 	if (on_main_thread() && m->name[0] == 'G' && !strcmp(m->name, "GetImageRGBA") && picture_here(self, args, r)) return;
-	if (!strcmp(m->name, "BReleaseSteamPipe") || !strcmp(m->name, "ReleaseUser")) { if (files_queue) dispatch_sync(files_queue, ^{}); leave(fn, m, h->name, args, r); return; }
+	if (!strcmp(m->name, "BReleaseSteamPipe") || !strcmp(m->name, "ReleaseUser")) {
+		if (files_queue) dispatch_sync(files_queue, ^{});
+		if (speech_queue) dispatch_sync(speech_queue, ^{});
+		leave(fn, m, h->name, args, r);
+		return;
+	}
 	if (!rests(m, fn, self, h->name, args, r)) call_sig(fn, m->sig, h->name, args, r);
 }
 
@@ -964,8 +1017,9 @@ static void t_Steam_BGetCallback(uint32_t *args, struct hres *r)
 	int (*f)(int32_t, struct host_msg *) = sc_sym("Steam_BGetCallback");
 	static __thread struct { uint32_t pipe; uint64_t at; } nothing[2];	// a player's and a server's
 	unsigned which = A(0) & 1;
-	if (on_main_thread()) read_mail(seconds());
-	if (nothing[which].at && nothing[which].pipe == A(0) && nanoseconds() - nothing[which].at < REST) { RET(0); return; }
+	if (on_main_thread()) { read_mail(seconds()); sb_poll(); }
+	if (!sb_needs_steam() && nothing[which].at && nothing[which].pipe == A(0) && nanoseconds() - nothing[which].at < REST) { RET(0); return; }
+	if (on_main_thread() && speech_open) { RET(0); return; }
 	struct host_msg m;
 	int ok = f((int32_t)A(0), &m) & 0xff;
 	nothing[which].pipe = A(0), nothing[which].at = ok ? 0 : nanoseconds();

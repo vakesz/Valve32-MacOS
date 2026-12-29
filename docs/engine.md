@@ -150,6 +150,13 @@ What it does for single games is in [games.md](games.md).
   `tools/gen_steam_old.py` takes them from Valve's Proton.
 - Programs that ask for `SteamGameServer()` without a version get
   `SteamGameServer012`; later versions order their methods differently.
+- `src/engine/server_browser.c` sits behind `ISteamMatchmakingServers::RequestInternetServerList`
+  for the GoldSrc multiplayer games, Counter-Strike: Source and Team Fortress 2. It drops
+  addresses that list 50 or more ports on one IP, supplements Counter-Strike 1.6 and
+  Counter-Strike: Source with community lists from Tsarvar (cached ten minutes), and verifies
+  every server directly over UDP (`A2S_INFO` twice to catch rotating redirect farms, plus
+  `A2S_PLAYER` consistency, protocol/EDF checks and mirror deduplication). `VALVE32_RAW_SERVERS=1`
+  leaves Steam's unfiltered list alone.
 
 ### C++
 

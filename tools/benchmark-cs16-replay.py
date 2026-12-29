@@ -46,7 +46,7 @@ frames = (args.output/'replay.csv').resolve()
 results_path = args.output/'results.json'
 for path in (log, frames, results_path):
     path.unlink(missing_ok=True)
-env = dict(os.environ, VALVE32_FRAMESTATS='1', VALVE32_FRAMECSV=str(frames))
+env = dict(os.environ, VALVE32_FRAMESTATS='1', VALVE32_MUTE='1', VALVE32_FRAMECSV=str(frames))
 if args.quiet:
     env['VALVE32_QUIET'] = '1'
 if args.engine:
