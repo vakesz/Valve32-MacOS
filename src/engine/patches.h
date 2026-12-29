@@ -22,6 +22,7 @@ int patch_jump(struct image *img, const char *fn, struct hfn *h);
 // push ebx / push edi (or push edi / push esi); returns a way to call it as it was, or 0
 g32 patch_take_over(struct image *img, const char *fn, struct hfn *h);
 void goldsrc_hulls_ready(g32 model, g32 header);	// goldsrc_hulls.c: a model of a level being loaded
+extern void (*goldsrc_level_ready)(void);	// goldsrc_model_textures.c calls this when a level's files are loaded
 // main.c: ends this run and starts the program again, in the same process, with this
 // command line (the first word is the program); does not return
 void restart_program(const char *command_line) __attribute__((noreturn));

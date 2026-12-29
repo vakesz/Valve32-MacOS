@@ -9,7 +9,8 @@
 // The marks that shots, blood and explosions leave are read from decals.wad when the first
 // of each kind is made, about 1 ms for each and up to 8 ms for the first shot. They are
 // loaded with the first level too. So is the smoke of Counter-Strike's grenades, which was
-// read when the first one went off.
+// read when the first one went off, and the picture of the map that spectators see from above,
+// which took 18 ms of the player's first frame on a map.
 #include "../engine/patches.h"
 #include <string.h>
 
@@ -22,6 +23,7 @@ enum {
 	MODELS = 800, ALL_TEXTURES = 3500,
 };
 static g32 precache, mipmaps;
+void (*goldsrc_level_ready)(void);		// goldsrc_spawn.c: loads the picture of the map
 static g32 load_model, check, models, all_textures, name_mark, mark_place, mark_texture;
 
 // model_t *Mod_ForName(name, whether to quit without the file, whether to note its checksum)
@@ -68,6 +70,7 @@ static void precache_for(uint32_t *a, struct hres *r)
 	(void)a;
 	r->rax = gcall(precache, 0);
 	if (!(uint32_t)r->rax || *(int *)G2H(models) >= MODELS || *(int *)G2H(all_textures) >= ALL_TEXTURES) return;
+	if (goldsrc_level_ready) goldsrc_level_ready();
 	if (!smoke) strcpy(G2H(smoke = gcalloc(1, NAME)), "sprites/gas_puff_01.spr");
 	*(int *)G2H(mipmaps) = 0;			// as SPR_Load does
 	gcall(load_model, 3, smoke, 0, 1);
@@ -109,6 +112,6 @@ const struct guest_patch patch_goldsrc_model_textures = {
 	.library = "hw.dylib",
 	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = ALL_GOLDSRC,
 	.game = "GoldSrc",
-	.what = "textures of models, shot marks and smoke are loaded with the level",
+	.what = "textures of models, shot marks, smoke and the map's picture are loaded with the level",
 	.apply = apply,
 };

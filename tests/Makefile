@@ -18,7 +18,7 @@ RUN = arch -x86_64
 
 # Not one bit may differ from the game's code, unless the test's head says otherwise.
 AGAINST_GAME = goldsrc-copies goldsrc-exact goldsrc-hulls goldsrc-light goldsrc-loading goldsrc-text-pages goldsrc-water goldsrc-weapons goldsrc-x87-exact
-TESTS = bone-math studio-mesh x87-exact char-width $(AGAINST_GAME) goldsrc-particles goldsrc-avatar x87sse x87-render x87-any
+TESTS = bone-math goldsrc-voice studio-mesh x87-exact char-width $(AGAINST_GAME) goldsrc-particles goldsrc-avatar x87sse x87-render x87-any
 
 all: $(TESTS) ats-letters
 
@@ -35,8 +35,8 @@ $(OUT)/ats-letters: test-ats-letters.m $(ENGINE)/ats.m $(ENGINE)/thunks.h $(ENGI
 SOURCES = $(ENGINE)/x87sse.c $(TRAMP)
 LINK = $(LOW)
 BINARIES = $(TESTS:%=$(OUT)/%)
-$(OUT)/bone-math: SOURCES =
-$(OUT)/bone-math: LINK =
+$(OUT)/bone-math $(OUT)/goldsrc-voice: SOURCES =
+$(OUT)/bone-math $(OUT)/goldsrc-voice: LINK =
 $(OUT)/studio-mesh: SOURCES =
 $(OUT)/studio-mesh: LINK = $(LOW) -Wl,-dead_strip -framework OpenGL
 $(OUT)/studio-mesh: CFLAGS = -O1 $(WARN) -DGL_SILENCE_DEPRECATION
@@ -55,7 +55,7 @@ $(BINARIES): $(OUT)/%: test-%.c $(wildcard *.h $(ENGINE)/*.[ch] ../src/patches/*
 $(ENGINE)/fastlibc.h:
 	$(MAKE) -C .. src/engine/fastlibc.h
 
-bone-math studio-mesh x87-exact: %: $(OUT)/%
+bone-math goldsrc-voice studio-mesh x87-exact: %: $(OUT)/%
 	$(RUN) $< $(ARGS)
 
 char-width $(AGAINST_GAME): %: $(OUT)/%

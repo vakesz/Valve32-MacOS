@@ -803,6 +803,9 @@ static void leave(void *fn, const struct smethod *m, const char *name, uint32_t 
 // so for 4 ms after the last time there was nothing the answer stays "nothing". Packets are
 // mostly answers to packets: when none came for two seconds, that is 100 ms.
 enum { REST = 4000000, LONG_REST = 100000000 };
+int *steam_speech;				// see unpack_speech
+static dispatch_queue_t speech_queue;
+static _Atomic int speech_open;
 static uint64_t nanoseconds(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
 
 static int rests(const struct smethod *m, void *fn, void *self, const char *name, uint32_t *args, struct hres *r)
@@ -823,6 +826,7 @@ static int rests(const struct smethod *m, void *fn, void *self, const char *name
 		return 1;
 	}
 	if (m->name[0] == 'R' && !strcmp(m->name, "RunFrame") && !strncmp(name, "steam:SteamUtils", 16)) {
+		if (on_main_thread() && speech_open) return 1;
 		if (work.self == self && nanoseconds() - work.at < REST) return 1;
 		call_sig(fn, m->sig, name, args, r);
 		work.self = self, work.at = nanoseconds();
@@ -914,6 +918,27 @@ static int about_files(const struct smethod *m, const struct hfn *h, void *fn, v
 	return 1;
 }
 
+// Steam takes 1 ms to unpack a piece of speech, and up to 14 ms now and then. A patch that
+// can use it later points steam_speech to a number during the call. That becomes 1 when the
+// speech is there, or -1 if Steam cannot unpack it; the calls are answered in their order.
+// Steam makes the game's own questions wait meanwhile, so its news is collected after that.
+static void unpack_speech(const struct smethod *m, const struct hfn *h, void *fn, const uint32_t *args, struct hres *r)
+{
+	if (!speech_queue) speech_queue = dispatch_queue_create("valve32.steam.speech", dispatch_queue_attr_make_with_qos_class(NULL, QOS_CLASS_USER_INITIATED, 0));
+	struct call { uint32_t args[7]; } call;
+	memcpy(call.args, args, sizeof call.args);
+	int *done = steam_speech;
+	speech_open++;
+	dispatch_async(speech_queue, ^{
+		struct call mine = call;
+		struct hres result = { 0 };
+		call_sig(fn, m->sig, h->name, mine.args, &result);
+		__atomic_store_n(done, (uint32_t)result.rax ? -1 : 1, __ATOMIC_RELEASE);
+		speech_open--;
+	});
+	r->rax = 0;
+}
+
 static void steam_method(struct hfn *h, uint32_t *args, struct hres *r)
 {
 	const struct smethod *m = h->ctx;
@@ -939,10 +964,16 @@ static void steam_method(struct hfn *h, uint32_t *args, struct hres *r)
 	}
 	if (about_files(m, h, fn, self, r)) return;
 	if (m->name[0] == 'F' && on_main_thread() && filtered(m, fn, self, h->name, args, r)) return;
+	if (steam_speech && on_main_thread() && !strcmp(m->name, "DecompressVoice")) { unpack_speech(m, h, fn, args, r); return; }
 	int q = on_main_thread() ? question_of(m) : -1;
 	if (q >= 0) { ask_or_remember((enum question)q, fn, m, self, h->name, args, r); return; }
 	if (on_main_thread() && m->name[0] == 'G' && !strcmp(m->name, "GetImageRGBA") && picture_here(self, args, r)) return;
-	if (!strcmp(m->name, "BReleaseSteamPipe") || !strcmp(m->name, "ReleaseUser")) { if (files_queue) dispatch_sync(files_queue, ^{}); leave(fn, m, h->name, args, r); return; }
+	if (!strcmp(m->name, "BReleaseSteamPipe") || !strcmp(m->name, "ReleaseUser")) {
+		if (files_queue) dispatch_sync(files_queue, ^{});
+		if (speech_queue) dispatch_sync(speech_queue, ^{});
+		leave(fn, m, h->name, args, r);
+		return;
+	}
 	if (!rests(m, fn, self, h->name, args, r)) call_sig(fn, m->sig, h->name, args, r);
 }
 
@@ -966,6 +997,7 @@ static void t_Steam_BGetCallback(uint32_t *args, struct hres *r)
 	unsigned which = A(0) & 1;
 	if (on_main_thread()) read_mail(seconds());
 	if (nothing[which].at && nothing[which].pipe == A(0) && nanoseconds() - nothing[which].at < REST) { RET(0); return; }
+	if (on_main_thread() && speech_open) { RET(0); return; }
 	struct host_msg m;
 	int ok = f((int32_t)A(0), &m) & 0xff;
 	nothing[which].pipe = A(0), nothing[which].at = ok ? 0 : nanoseconds();

@@ -46,7 +46,7 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
   them in a second file, which the engine reads when it first draws the model.
   They are loaded with the level instead, and so are the marks of shots, blood
   and explosions, which the engine reads when the first of each is made, and the
-  smoke of Counter-Strike's grenades.
+  smoke of Counter-Strike's grenades and the picture of the map from above.
 - **Loading** (`src/patches/goldsrc_loading.c`): the colors of a texture are worked out
   once instead of for every pixel, files are checked with the CRC-32 of macOS, and
   Steam is asked once in ten seconds, not for every model, whether the player owns
@@ -61,6 +61,14 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
   description again for every changed line of the scoreboard, and searches all the map's
   entities for a spectator's place whenever a round starts. The first is kept for ten seconds, the second for good. A build with
   `make app CC="clang -DCHECK_PATCHES"` compares the second with the game's own.
+- **Scoreboard** (`src/patches/goldsrc_client.c`): the server sends every player's score in
+  a message of its own when a round starts. The open scoreboard is updated once, in the next
+  frame, not after each message.
+- **Voices** (`src/patches/goldsrc_voice.c`): Steam unpacks speech on another thread
+  (`steam_speech` in `src/engine/steam.c`), and it is converted in one pass. No news is
+  collected from Steam meanwhile, because Steam lets only one of them in at a time.
+- **Names in other scripts** (`src/engine/ats.m`): with the letters of a new font, a thread
+  also draws one letter of each common script, so that finding a font for it takes no frame.
 - **Text pages** (`src/patches/goldsrc_text_pages.c`): a new letter goes into any
   texture with room for it, not only the newest, and `src/engine/gl_upload.c` makes
   empty ones along with the level.

@@ -342,11 +342,38 @@ static void draw_all(void *ctx)
 		CGColorSpaceRelease(space);
 	}
 }
+// The first letter of a script that the font does not have takes 3 to 11 ms, while Core Text
+// looks for another font; the next ones of that script take 0.1 ms. Players' names have them:
+// draw one of each here. Games draw the two halves of an emoji as letters of their own.
+static void meet_scripts(struct letters *a)
+{
+	static const UniChar one_of[] = {
+		0x3b5, 0x416, 0x531, 0x5d0, 0x627, 0x907, 0xe01, 0x10d0, 0x1234, 0x1d00, 0x1d40,		// Greek to Ethiopic, small capitals
+		0x2122, 0x2190, 0x2500, 0x25ba, 0x2605, 0x263a, 0x2620, 0x2665, 0x26a1, 0x2800, 0xa9c1, 0xfdfd,	// signs
+		0x3042, 0x30c4, 0x4e2d, 0x6587, 0x683c, 0xac00, 0xd4d0, 0xff03, 0xff21, 0xd83c, 0xd83d, 0xde00,	// East Asia, emoji
+	};
+	@autoreleasepool {
+		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+		CGContextRef c = CGBitmapContextCreate(NULL, 128, 128, 8, 512, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+		for (unsigned i = 0; c && i < sizeof one_of / sizeof *one_of; i++) {
+			NSAttributedString *as = [[NSAttributedString alloc] initWithString:[NSString stringWithCharacters:&one_of[i] length:1]
+										 attributes:@{ (id)kCTFontAttributeName: (id)a->font }];
+			CTLineRef line = CTLineCreateWithAttributedString((CFAttributedStringRef)as);
+			CGContextSetTextPosition(c, 0, 32);
+			CTLineDraw(line, c);
+			CFRelease(line);
+			[as release];
+		}
+		if (c) CGContextRelease(c);
+		CGColorSpaceRelease(space);
+	}
+}
 static void prepare_letters(void *ctx)
 {
 	struct letters *a = ctx;
 	dispatch_sync_f(a->queue, a, draw_all);
 	atomic_store(&a->ready, true);
+	meet_scripts(a);
 }
 static void draw_ahead(struct style *s)
 {

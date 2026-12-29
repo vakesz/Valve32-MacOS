@@ -4,6 +4,8 @@
 // changes, for each player at the start of a round, and lays the text out anew each time.
 // And the place a spectator starts from is searched in the text of the whole map, up to
 // four times, whenever the client starts over. Together that took up to 4 ms of a frame.
+//
+// The picture of the map from above was read at the first of them; now it is with the level.
 #include "../engine/patches.h"
 #ifdef CHECK_PATCHES
 #include <stdio.h>
@@ -16,9 +18,21 @@ enum {
 	TEXT = 0x128, COLOR = 0xdc,			// CTeamMenu: its RichText, and that one's GetFgColor
 	PIC = 0x11, ENGINE = 0xa6d27, ENTITY = 0xd4,	// the search: its cl_enginefunc_t, and GetEntityByIndex in it
 	MODEL = 0xb94, ENTITIES = 0x180,		// cl_entity_t, model_t
+	SPECTATOR = 0x350, SPECTATOR_AT = 0x3d5,	// CHud: its CHudSpectator, and where VidInit has that
+	LEVEL = 0x57c,					// CHudSpectator: the name of the map
+	LEVEL_NAME = 0x128,				// cl_enginefunc_t: GetLevelName
 	UNWRITTEN = 0x7fa5c3e1,				// a float that no text stands for
 };
-static g32 load_page, to_start, find_entity, engine_slot;
+static g32 load_page, to_start, find_entity, engine_slot, spectator, read_overview, load_picture;
+
+// what CHudSpectator::Reset does when it finds itself on another map
+static void overview(void)
+{
+	const g32 level = (g32)gcall(*(g32 *)G2H(*(g32 *)G2H(engine_slot) + LEVEL_NAME), 0);
+	if (!level || !*(char *)G2H(level) || !strcmp(G2H(spectator + LEVEL), G2H(level))) return;
+	gcall(read_overview, 1, spectator);
+	gcall(load_picture, 1, spectator);
+}
 
 // void CTeamMenu::LoadMapPage(const char *map)
 static void page(uint32_t *a, struct hres *r)
@@ -92,7 +106,15 @@ static int install(struct image *img)
 	if (!search || !to_start || !macho_local_sym(img, page_name) || memcmp(G2H(search + 0x36), call, sizeof call)) return 0;
 	engine_slot = search + PIC + ENGINE;
 	load_page = patch_take_over(img, page_name, &native_page), find_entity = patch_take_over(img, find_name, &native_find);
-	return load_page && find_entity;
+	if (!load_page || !find_entity) return 0;
+	// CHud::VidInit: leal SPECTATOR(%esi), %eax; movl %eax, (%esp); calll CHudSpectator::VidInit
+	static const uint8_t part[] = { 0x8d, 0x86, SPECTATOR & 255, SPECTATOR >> 8, 0, 0, 0x89, 0x04, 0x24, 0xe8 };
+	const g32 hud = macho_local_sym(img, "_gHUD"), hud_start = macho_local_sym(img, "__ZN4CHud7VidInitEv");
+	read_overview = macho_local_sym(img, "__ZN13CHudSpectator17ParseOverviewFileEv"), load_picture = macho_local_sym(img, "__ZN13CHudSpectator14LoadMapSpritesEv");
+	if (!hud || !hud_start || !read_overview || !load_picture || memcmp(G2H(hud_start + SPECTATOR_AT), part, sizeof part)) return 0;
+	spectator = hud + SPECTATOR;
+	goldsrc_level_ready = overview;
+	return 1;
 }
 
 const struct guest_patch patch_goldsrc_spawn = {
