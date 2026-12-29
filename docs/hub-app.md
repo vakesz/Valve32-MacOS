@@ -54,6 +54,10 @@ key opens it.
 `Valve32 --play <id>` starts a game without the hub's window. The desktop shortcuts, made only
 when asked for in the game's menu, are small apps that do this.
 
+`Valve32 Engine.app` (`src/engine/Resources/Info.plist`) leaves out `LSApplicationCategoryType`
+so macOS Game Mode does not engage in fullscreen and throttle background audio apps (browsers,
+music players) to background priority.
+
 ## Where files go
 
 | Files | Place |
