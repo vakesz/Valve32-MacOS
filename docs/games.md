@@ -16,6 +16,11 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
   desktop's own resolution. The engine draws at the chosen one off screen and
   scales the picture. Low video quality turned that scaling off; it now only goes
   without multisampling and anisotropic textures.
+- **Half-Life menus** (`src/patches/goldsrc_gameui.c`): the Mac dialog still creates
+  mouse, joystick, video and microphone controls that the current resource files
+  leave in the top left corner. Valve32 positions them when the dialog opens.
+  When the original 800×600 background tiles are black and the full HD set is
+  installed, the main menu uses Steam's HD layout. Both changes happen in memory.
 - **Restart** (`src/patches/goldsrc_restart.c`): new video settings make the game
   restart, for which `hl_osx` closes the engine's library and opens it again. As
   `dlclose` unloads nothing, `restart_program` (`src/engine/main.c`) runs Valve32 again in
