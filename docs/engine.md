@@ -58,7 +58,8 @@ What it does for single games is in [games.md](games.md).
   `__jump_table` stubs and `LC_DYLD_INFO`, binds everything at load, and runs the
   initializers. The addresses in classic relocations count from segment 0.
 - Calls to other libraries that go through `jmp *pointer` in `__symbol_stub`
-  become plain jumps, since every pointer is bound at load.
+  become plain jumps, since every pointer is bound at load. In every game but the GoldSrc
+  ones, `src/engine/textfix.c` lets the call skip that jump too.
 - Most functions of 32-bit libraries learn their own address with a `call` to the
   next instruction and a `pop`. Under Rosetta the pair costs about 1 ns, one
   frame of a Source game runs very many of them, and `src/engine/textfix.c` puts
@@ -87,6 +88,8 @@ What it does for single games is in [games.md](games.md).
 
 - Each guest class becomes a real host subclass. Its methods are forwarded to the
   32-bit code, and messages to host objects go through `NSInvocation`.
+  A thread keeps the signatures of the methods it calls (`known_message`), and those that
+  take and return only words are called directly.
 - `NSRect` comes back through `objc_msgSend_stret`, `NSPoint` and `NSSize` in
   `edx:eax`, floating point in `st(0)`.
 - Do not wrap a forwarded message in `@autoreleasepool`: what it returns belongs

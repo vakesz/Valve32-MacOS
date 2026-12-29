@@ -681,6 +681,47 @@ static BOOL same_cursor_rect(NSView *view)
 	return n == 1 && rect_asked.view == view && rect_asked.cursor == rect_there.cursor && !memcmp(rect_asked.at, rect_there.at, sizeof rect_asked.at);
 }
 
+// SDL sends the same dozen messages in every frame. Asking for a method's signature and
+// making an invocation costs far more than most of them, so each thread remembers the
+// signatures, and a method that takes and returns only words is called straight away.
+enum { PLAIN_MAX = 4 };
+struct message { Class of; SEL sel; NSMethodSignature *sig; int plain; const char *arg[PLAIN_MAX], *result; };
+static int is_word(const char *t)
+{
+	t = skipq(t);
+	return *t && strchr("cCsSiIlLqQB@#:*^", *t) && !(t[0] == '^' && t[1] == '@');
+}
+static struct message *known_message(id target, SEL sel)
+{
+	static __thread struct message known[128];
+	Class of = object_getClass(target);
+	struct message *m = &known[((uintptr_t)of >> 4 ^ (uintptr_t)(void *)sel >> 3 ^ (uintptr_t)(void *)sel >> 10) % 128];
+	if (m->of == of && m->sel == sel) return m;
+	// one that the object only passes on may differ between two of a class
+	if (!class_getInstanceMethod(of, sel)) return NULL;
+	NSMethodSignature *sig = [target methodSignatureForSelector:sel];
+	if (!sig) return NULL;
+	[m->sig release];
+	*m = (struct message){ .of = of, .sel = sel, .sig = [sig retain], .result = sig.methodReturnType };
+	const NSUInteger n = sig.numberOfArguments;
+	m->plain = n <= 2 + PLAIN_MAX && (is_word(m->result) || *skipq(m->result) == 'v') ? (int)n - 2 : -1;
+	for (NSUInteger i = 2; i < n && m->plain >= 0; i++)
+		if (!is_word(m->arg[i - 2] = [sig getArgumentTypeAtIndex:i])) m->plain = -1;
+	return m;
+}
+static uint64_t send_plain(id target, const struct message *m, const uint32_t *ga)
+{
+	uint64_t v[PLAIN_MAX] = {0};
+	for (int i = 0; i < m->plain; i++) {
+		g32 none;
+		ga += arg_g2h(m->arg[i], ga, &v[i], &none);
+		const char t = *skipq(m->arg[i]);
+		if (t == 'c') v[i] = (uint32_t)(int32_t)(int8_t)v[i];
+		if (t == 's') v[i] = (uint32_t)(int32_t)(int16_t)v[i];
+	}
+	return ((uint64_t (*)(id, SEL, uint64_t, uint64_t, uint64_t, uint64_t))objc_msgSend)(target, m->sel, v[0], v[1], v[2], v[3]);
+}
+
 static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 		      const uint32_t *ga, struct hres *r, g32 sret)
 {
@@ -798,12 +839,16 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 		return;
 	}
 	NSMethodSignature *sig;
+	NSInvocation *inv = nil;
+	struct message *known = super_cls ? NULL : known_message(target, hsel);
+	const struct message message = known ? *known : (struct message){ .plain = -1 };	// the one kept may change meanwhile
+	uint64_t word = 0;
 	if (super_cls) {
 		Method m = object_isClass(target) ? class_getClassMethod(super_cls, hsel)
 						  : class_getInstanceMethod(super_cls, hsel);
 		sig = m ? [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(m)] : nil;
 	} else {
-		sig = [target methodSignatureForSelector:hsel];
+		sig = known ? message.sig : [target methodSignatureForSelector:hsel];
 	}
 	if (!sig) {
 		fprintf(stderr, "[valve32] objc: %s does not respond to %s\n",
@@ -812,14 +857,17 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 	}
 	// Our own reference: the message may be -release on the guest's autorelease
 	// pool, which would otherwise free this invocation in the middle of -invoke.
-	NSInvocation *inv = [[NSInvocation invocationWithMethodSignature:sig] retain];
-	inv.target = target;
-	inv.selector = hsel;
+	[sig retain];		// one kept may be dropped by a message inside this one
+	if (message.plain < 0) {
+		inv = [[NSInvocation invocationWithMethodSignature:sig] retain];
+		inv.target = target;
+		inv.selector = hsel;
+	}
 	uint8_t buf[64];
 	g32 outp[16] = {0};
 	id outv[16] = {nil};
 	NSUInteger n = sig.numberOfArguments;
-	for (NSUInteger i = 2; i < n && i < 16; i++) {
+	for (NSUInteger i = 2; inv && i < n && i < 16; i++) {
 		const char *t = [sig getArgumentTypeAtIndex:i];
 		memset(buf, 0, sizeof buf);
 		ga += arg_g2h(t, ga, buf, &outp[i]);
@@ -834,6 +882,7 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 	@try {
 		if (super_cls) [inv invokeUsingIMP:object_isClass(target) ? method_getImplementation(class_getClassMethod(super_cls, hsel))
 									   : class_getMethodImplementation(super_cls, hsel)];
+		else if (!inv) word = send_plain(target, &message, ga);
 		else [inv invoke];
 	} @catch (NSException *e) {
 		// guest code cannot catch host exceptions: report where it was thrown
@@ -853,10 +902,12 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 	const char *rt = sig.methodReturnType;
 	if (*skipq(rt) != 'v') {
 		uint8_t rv[64] = {0};
-		[inv getReturnValue:rv];
+		if (inv) [inv getReturnValue:rv];
+		else memcpy(rv, &word, 8);
 		ret_h2g(rt, rv, r, sret);
 	}
 	[inv release];
+	[sig release];
 	sync_nsapp();
 }
 

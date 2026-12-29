@@ -8,6 +8,9 @@
 // library whose result is stored right away becomes a jump to a copy of the sum that
 // stores the result from %xmm0 and jumps back behind the store. The store stays, in case
 // something else jumps to it.
+//
+// A call to another library goes to a jump at the library's end (its stub), and that to the
+// function. Here the call goes to the function itself.
 #include "thunks.h"
 #include <math.h>
 #include <string.h>
@@ -76,6 +79,7 @@ static struct { g32 at; int which; } calls[2 * MATH];	// where the library's cod
 static int ncalls;
 static g32 host_math[MATH], guest_math[MATH];
 static uint32_t stored;			// how many were changed
+static g32 stubs_from, stubs_to;	// the library's stubs, none in the GoldSrc games
 
 static int find_math(void)
 {
@@ -93,7 +97,9 @@ static int find_math(void)
 // the library's stubs, each a jump by now
 void text_fix_stubs(g32 stubs, uint32_t size)
 {
-	ncalls = 0;
+	ncalls = 0, stubs_from = stubs_to = 0;
+	if (playing_goldsrc) return;
+	stubs_from = stubs, stubs_to = stubs + size;
 	if (!find_math()) return;
 	for (g32 at = stubs; at + 6 <= stubs + size; at += 6) {
 		const uint8_t *p = G2H(at);
@@ -223,6 +229,18 @@ static void store_directly(uint8_t *p, g32 at, const struct math_site *s)
 	stored++;
 }
 
+// Where the stub leads that the call at p goes to, 0 if it does not go to one
+static g32 behind_stub(const uint8_t *p, g32 at)
+{
+	int32_t rel;
+	if (*p != 0xe8) return 0;
+	memcpy(&rel, p + 1, 4);
+	const g32 stub = at + 5 + (g32)rel;
+	if (stub < stubs_from || stub >= stubs_to || (stub - stubs_from) % 6 || *(uint8_t *)G2H(stub) != 0xe9) return 0;
+	memcpy(&rel, G2H(stub + 1), 4);
+	return stub + 5 + (g32)rel;
+}
+
 // Follows the instructions from the start of the function to the last pair, because the
 // same bytes can also stand inside other instructions (movl $0, -24(%ebp); pop %ebx).
 static uint32_t fix_function(uint8_t *f, uint8_t *end, g32 at)
@@ -233,6 +251,7 @@ static uint32_t fix_function(uint8_t *f, uint8_t *end, g32 at)
 	for (uint8_t *p = f; p + 6 <= end && (p = memchr(p, 0xe8, (size_t)(end - p - 5))); p++)
 		if (!memcmp(p, call_next, 5) && (p[5] & 0xf8) == 0x58 && p[5] != 0x5c) last = p;
 		else if (ncalls && stored_math(p, end, at + (g32)(p - f), NULL) >= 0) last = p;
+		else if (behind_stub(p, at + (g32)(p - f))) last = p;
 	if (!last) return 0;
 	for (uint8_t *p = f; p <= last;) {
 		if (!memcmp(p, call_next, 5) && (p[5] & 0xf8) == 0x58 && p[5] != 0x5c) {
@@ -246,7 +265,12 @@ static uint32_t fix_function(uint8_t *f, uint8_t *end, g32 at)
 		struct math_site s;
 		const int len = length(p), which = *p == 0xe8 && ncalls ? stored_math(p, end, at + (g32)(p - f), &s) : -1;
 		if (!len) break;
-		if (which >= 0) store_directly(p, at + (g32)(p - f), &s);
+		const g32 here = at + (g32)(p - f), to = which < 0 ? behind_stub(p, here) : 0;
+		if (which >= 0) store_directly(p, here, &s);
+		else if (to) {
+			const g32 rel = to - (here + 5);
+			memcpy(p + 1, &rel, 4);
+		}
 		p += len;
 	}
 	return n;
@@ -266,7 +290,7 @@ uint32_t text_fix(g32 first, const uint8_t *starts, size_t nstarts, g32 text, ui
 		}
 		const g32 to = d ? at + d : text + size;
 		if (from && from >= text && to <= text + size && to > from) n += fix_function(G2H(from), G2H(to), from);
-		if (!d) return ncalls = 0, n;
+		if (!d) return ncalls = 0, stubs_from = stubs_to = 0, n;
 		at = from = to;
 	}
 }
@@ -325,7 +349,7 @@ int text_fix_test(void)
 				                  math[i].wide ? in.d[1] : (double)in.f[1], d->out[0], d->out[2], d->out[1], want[0], want[2], want[1]);
 		}
 	}
-	ncalls = 0;
+	ncalls = 0, stubs_from = stubs_to = 0;
 	low_free(page);
 	return good;
 }
