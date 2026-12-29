@@ -632,6 +632,16 @@ static void audio_off(void)
 }
 static void t_audio_err(uint32_t *args, struct hres *r) { (void)args; audio_off(); RET(0x77686174); }	// 'what'
 static void t_noop0(uint32_t *args, struct hres *r) { (void)args; RET(0); }
+static char *w_setlocale(int cat, const char *loc)
+{
+	char *r = setlocale(cat, loc);
+	if (loc && (cat == LC_ALL || cat == LC_CTYPE)) {
+		const char *cur = setlocale(LC_CTYPE, NULL);
+		fastlibc_set_c_locale(!cur || !strcmp(cur, "C") || !strcmp(cur, "POSIX"));
+	}
+	return r;
+}
+
 static void t_event_timeout(uint32_t *args, struct hres *r) { (void)args; RET(-9875); }	// eventLoopTimedOutErr
 
 static struct hfn libc3[] = {
@@ -648,7 +658,7 @@ static struct hfn libc3[] = {
 	R("_getpwuid", t_getpwuid), R("_getpwnam", t_getpwnam), R("_getpwnam_r", t_getpwnam_r), R("_getpwuid_r", t_getpwuid_r),
 	G("_setpwent", setpwent, "v:"), G("_endpwent", endpwent, "v:"),
 	R("_getrusage", t_getrusage), R("_futimes", t_futimes), R("_ctime", t_ctime), R("_ctime_r", t_ctime_r), R("_mstats", t_mstats),
-	G("_tzset", tzset, "v:"), G("_setlocale", setlocale, "S:ip"),
+	G("_tzset", tzset, "v:"), G("_setlocale", w_setlocale, "S:ip"),
 	G("_uuid_generate", uuid_generate, "v:p"), G("_flock", flock, "i:ii"),
 	G("_copyfile", w_copyfile, "i:pppu"), G("_atol", w_atol, "i:p"), G("_strtok", strtok, "p:pp"),
 	G("_wcstof", w_wcstof, "f:pp"),

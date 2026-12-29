@@ -4,6 +4,8 @@
 #include "patches.h"
 #include <emmintrin.h>
 #include <ctype.h>
+#include <errno.h>
+#include <locale.h>
 #include <math.h>
 #include <string.h>
 #include <mach/mach_time.h>
@@ -92,30 +94,88 @@ static g32 cached_case(int upper, struct hfn *host, g32 (*stub)(struct hfn *))
 static int host_tolower(int c) { return tolower(c); }
 static int host_toupper(int c) { return toupper(c); }
 static struct hfn case_misses[2] = { G("tolower (not ASCII)", host_tolower, "i:i"), G("toupper (not ASCII)", host_toupper, "i:i") };
-static uint32_t host_maskrune(int32_t c, uint32_t m) { return (uint32_t)__maskrune(c, m); }
+struct rune_entry { uint32_t rune, mask; };
+enum { RUNE_CACHE_N = 256 };
+static struct rune_entry *maskrune_bmp_cache;
+static uint32_t *maskrune_c_locale_ptr;
+static int maskrune_c_locale_val = 1;
+
+static void maskrune_cache_clear(void)
+{
+	if (!maskrune_bmp_cache) return;
+	for (unsigned i = 0; i < RUNE_CACHE_N; i++)
+		__atomic_store_n((uint64_t *)&maskrune_bmp_cache[i], 0xffffffffull, __ATOMIC_RELEASE);
+}
+
+static uint32_t host_maskrune(int32_t c, uint32_t m)
+{
+	if (maskrune_bmp_cache && (uint32_t)c >= 128u && (uint32_t)c < 65536u) {
+		uint32_t full = (uint32_t)__maskrune(c, 0xffffffffu);
+		uint32_t idx = ((uint32_t)c ^ ((uint32_t)c >> 8)) & (RUNE_CACHE_N - 1);
+		uint64_t packed = (uint64_t)(uint32_t)c | ((uint64_t)full << 32);
+		__atomic_store_n((uint64_t *)&maskrune_bmp_cache[idx], packed, __ATOMIC_RELEASE);
+		return full & m;
+	}
+	return (uint32_t)__maskrune(c, m);
+}
 static struct hfn maskrune_miss = G("maskrune (not ASCII)", host_maskrune, "u:iu");
 static uint32_t host_mbstowcs(wchar_t *d, const char *s, uint32_t n) { return (uint32_t)mbstowcs(d, s, n); }
 static struct hfn mbstowcs_miss = G("mbstowcs (not ASCII)", host_mbstowcs, "u:ppu");
+
+void fastlibc_set_c_locale(int is_c)
+{
+	maskrune_c_locale_val = is_c ? 1 : 0;
+	if (maskrune_c_locale_ptr) *maskrune_c_locale_ptr = (uint32_t)maskrune_c_locale_val;
+	maskrune_cache_clear();
+}
 
 static g32 cached_maskrune(g32 (*stub)(struct hfn *))
 {
 	static g32 at;
 	if (at) return at;
-	g32 page = low_pages(4096, PROT_READ | PROT_WRITE | PROT_EXEC);
-	g32 table = page + 128;
+	g32 page = low_pages(8192, PROT_READ | PROT_WRITE | PROT_EXEC);
+	g32 data = page + 4096;
+	mprotect(G2H(data), 4096, PROT_READ | PROT_WRITE);
+	g32 flag = data;
+	g32 table = data + 128;
+	g32 bmp_cache = data + 1024;
+	maskrune_c_locale_ptr = G2H(flag);
+	*maskrune_c_locale_ptr = (uint32_t)maskrune_c_locale_val;
+	maskrune_bmp_cache = G2H(bmp_cache);
+	maskrune_cache_clear();
 	uint32_t *t = G2H(table);
 	for (int c = 0; c < 128; c++) t[c] = (uint32_t)__maskrune(c, 0xffffffffu);
 	uint8_t code[] = {
 		0x8b, 0x44, 0x24, 0x04,				// mov 4(%esp), %eax
 		0x83, 0xf8, 0x7f,				// cmp $127, %eax
-		0x77, 0x0c,					// ja miss
+		0x77, 0x0c,					// ja non_ascii
 		0x8b, 0x04, 0x85, 0, 0, 0, 0,			// mov table(,%eax,4), %eax
+		0x23, 0x44, 0x24, 0x08,				// and 8(%esp), %eax
+		0xc3,						// ret
+		0x83, 0x3d, 0, 0, 0, 0, 0x00,			// non_ascii: cmpl $0, flag
+		0x74, 0x03,					// je check_bmp
+		0x31, 0xc0,					// xor %eax, %eax
+		0xc3,						// ret
+		0x3d, 0xff, 0xff, 0x00, 0x00,			// check_bmp: cmp $65535, %eax
+		0x77, 0x29,					// ja miss
+		0x89, 0xc1,					// mov %eax, %ecx
+		0xc1, 0xe9, 0x08,				// shr $8, %ecx
+		0x31, 0xc1,					// xor %eax, %ecx
+		0x0f, 0xb6, 0xc9,				// movzbl %cl, %ecx
+		0xf3, 0x0f, 0x7e, 0x04, 0xcd, 0, 0, 0, 0,	// movq bmp_cache(,%ecx,8), %xmm0
+		0x66, 0x0f, 0x7e, 0xc2,				// movd %xmm0, %edx
+		0x39, 0xc2,					// cmp %eax, %edx
+		0x75, 0x0e,					// jne miss
+		0x66, 0x0f, 0x73, 0xd0, 0x20,			// psrlq $32, %xmm0
+		0x66, 0x0f, 0x7e, 0xc0,				// movd %xmm0, %eax
 		0x23, 0x44, 0x24, 0x08,				// and 8(%esp), %eax
 		0xc3,						// ret
 		0xe9, 0, 0, 0, 0,				// miss: jmp host
 	};
 	g32 miss = stub(&maskrune_miss) - (page + (g32)sizeof code);
 	memcpy(code + 12, &table, 4);
+	memcpy(code + 23, &flag, 4);
+	memcpy(code + 55, &bmp_cache, 4);
 	memcpy(code + sizeof code - 4, &miss, 4);
 	memcpy(G2H(page), code, sizeof code);
 	at = page;
@@ -216,7 +276,7 @@ static g32 guest_or_host(const char *name, int nargs, int pointer, g32 host)
 // The guest's own math where it is not the host's to the last bit
 static int is_rounded_math(const char *name)
 {
-	static const char *const names[] = { "_sin", "_cos", "_sinf", "_cosf", "_asin", "_acos", "_asinf", "_acosf", "_atan2", "_atan2f",
+	static const char *const names[] = { "_sin", "_cos", "_tan", "_sinf", "_cosf", "_asin", "_acos", "_asinf", "_acosf", "_atan2", "_atan2f",
 		"_pow", "_powf", "_exp", "_expf", "_log", "_logf", "_log10", "_log10f" };
 	for (unsigned i = 0; i < sizeof names / sizeof *names; i++) if (!strcmp(name, names[i])) return 1;
 	return 0;
@@ -350,6 +410,40 @@ static g32 clock_code(g32 host)
 	return page;
 }
 
+static g32 sincos_fast(g32 fn)
+{
+	static g32 at;
+	if (at) return at;
+	uint8_t code[] = {
+		0x50,						// push %eax
+		0x51,						// push %ecx
+		0x52,						// push %edx
+		0x8b, 0x44, 0x24, 0x10,				// mov 16(%esp), %eax (at)
+		0x8b, 0x50, 0x04,				// mov 4(%eax), %edx (hi)
+		0x89, 0xd1,					// mov %edx, %ecx
+		0x01, 0xc9,					// add %ecx, %ecx (drop sign bit)
+		0x0b, 0x08,					// or (%eax), %ecx (| lo)
+		0x75, 0x1a,					// jnz slow
+		0x81, 0xe2, 0x00, 0x00, 0x00, 0x80,		// and $0x80000000, %edx
+		0x8b, 0x44, 0x24, 0x14,				// mov 20(%esp), %eax (sine)
+		0x89, 0x10,					// mov %edx, (%eax)
+		0x8b, 0x44, 0x24, 0x18,				// mov 24(%esp), %eax (cosine)
+		0xc7, 0x00, 0x00, 0x00, 0x80, 0x3f,		// movl $0x3f800000, (%eax)
+		0x5a,						// pop %edx
+		0x59,						// pop %ecx
+		0x58,						// pop %eax
+		0xc3,						// ret
+		0x5a,						// slow: pop %edx
+		0x59,						// pop %ecx
+		0x58,						// pop %eax
+		0xe9, 0, 0, 0, 0,				// jmp valve32_fast_sincos
+	};
+	at = small_code(code, sizeof code);
+	g32 rel = fn - (at + (g32)sizeof code);
+	memcpy(G2H(at + sizeof code - 4), &rel, 4);
+	return at;
+}
+
 g32 fastlibc_wrap(const char *name, g32 (*stub)(struct hfn *), g32 fallback)
 {
 	if (!strcmp(name, "_pthread_getspecific") || !strcmp(name, "_pthread_setspecific") || !strcmp(name, "_pthread_self") ||
@@ -357,12 +451,15 @@ g32 fastlibc_wrap(const char *name, g32 (*stub)(struct hfn *), g32 fallback)
 		return thread_word(name, fallback);
 	if (!strcmp(name, "_mach_absolute_time")) return clock_code(fallback);
 	static const struct { const char *name, *code; int nargs, pointer; } either[] = {
-		{ "_malloc", "_malloc", 1, 1 }, { "_free", "_free", 1, 0 },
+		{ "_malloc", "_malloc", 1, 1 }, { "_free", "_free", 1, 0 }, { "_realloc", "_realloc", 2, 1 },
 		{ "__Znwm", "_malloc", 1, 1 }, { "__Znam", "_malloc", 1, 1 }, { "__Znwj", "_malloc", 1, 1 }, { "__Znaj", "_malloc", 1, 1 },	// new
 		{ "__ZdlPv", "_free", 1, 0 }, { "__ZdaPv", "_free", 1, 0 },	// delete
 		{ "_sscanf", "_sscanf_3i", 5, 0 },
+		{ "_vsnprintf", "_vsnprintf_simple", 4, 0 },
+		{ "_pthread_mutex_destroy", "_pthread_mutex_destroy", 1, 0 },
 		{ "_pthread_mutex_lock", "_pthread_mutex_lock", 1, 0 }, { "_pthread_mutex_trylock", "_pthread_mutex_trylock", 1, 0 },
 		{ "_pthread_mutex_unlock", "_pthread_mutex_unlock", 1, 0 },
+		{ "_pthread_cond_destroy", "_pthread_cond_destroy", 1, 0 },
 		{ "_pthread_cond_signal", "_pthread_cond_signal", 1, 0 }, { "_pthread_cond_broadcast", "_pthread_cond_broadcast", 1, 0 },
 	};
 	for (unsigned i = 0; i < sizeof either / sizeof *either; i++)
@@ -381,7 +478,7 @@ g32 fastlibc_wrap(const char *name, g32 (*stub)(struct hfn *), g32 fallback)
 	}
 	if (is_rounded_math(name)) {
 		if (playing_goldsrc) return !strcmp(name, "_sin") || !strcmp(name, "_cos") ? cached_math(name[1] == 'c', stub) : 0;
-		if (!strncmp(name, "_sin", 4) || !strncmp(name, "_cos", 4)) return small_angles(name, fallback);
+		if (!strncmp(name, "_sin", 4) || !strncmp(name, "_cos", 4) || !strcmp(name, "_tan")) return small_angles(name, fallback);
 	}
 	return fastlibc_code_for(name, stub);
 }
@@ -399,7 +496,8 @@ g32 fastlibc_code_for(const char *name, g32 (*stub)(struct hfn *))
 	if (!strcmp(name, "_memcpy")) name = "_memmove";
 	for (unsigned i = 0; i < sizeof fastlibc_syms / sizeof *fastlibc_syms; i++) {
 		if (strcmp(name, fastlibc_syms[i].name)) continue;
-		return ensure_fastlibc_code() + fastlibc_syms[i].offset;
+		g32 fn = ensure_fastlibc_code() + fastlibc_syms[i].offset;
+		return !strcmp(name, "_sincos") ? sincos_fast(fn) : fn;
 	}
 	return 0;
 }
@@ -760,6 +858,32 @@ int fastlibc_test(void)
 		g32 had[300];
 		for (uint32_t i = 0; i < 300; i++) if (!(had[i] = (g32)gcall(make, 1, i * 8)) || gmalloc_size(had[i]) < i * 8) BAD("operator new(%u) is too short", i * 8);
 		for (int i = 0; i < 300; i++) gcall(drop, 1, had[i]);
+		// _realloc fast path (shrink / exact fit) and host fallbacks (NULL, 0, grow, large, aligned)
+		g32 f_realloc = host_lookup("_realloc");
+		g32 rp = (g32)gcall(f_realloc, 2, 0, 32);
+		if (!rp || gmalloc_size(rp) < 32) BAD("realloc(NULL, 32) failed");
+		memset(G2H(rp), 0x3c, 32);
+		uint32_t rsz = gmalloc_size(rp);
+		if ((g32)gcall(f_realloc, 2, rp, 16) != rp || (g32)gcall(f_realloc, 2, rp, rsz) != rp) BAD("realloc shrink/fit moved block");
+		g32 rp2 = (g32)gcall(f_realloc, 2, rp, rsz + 64);
+		if (!rp2 || rp2 == rp || gmalloc_size(rp2) < rsz + 64) BAD("realloc grow failed");
+		for (uint32_t i = 0; i < 32; i++) if (((uint8_t *)G2H(rp2))[i] != 0x3c) BAD("realloc grow lost bytes");
+		g32 rp0 = (g32)gcall(f_realloc, 2, rp2, 0);
+		if (!rp0 || gmalloc_size(rp0) == 0) BAD("realloc(p, 0) failed");
+		gfree(rp0);
+		g32 lp = gmalloc(65536);
+		memset(G2H(lp), 0x71, 128);
+		g32 lp2 = (g32)gcall(f_realloc, 2, lp, 32768);
+		if (!lp2 || lp2 != lp || ((uint8_t *)G2H(lp2))[127] != 0x71) BAD("realloc large shrink failed");
+		g32 lp3 = (g32)gcall(f_realloc, 2, lp2, 131072);
+		if (!lp3 || gmalloc_size(lp3) < 131072 || ((uint8_t *)G2H(lp3))[127] != 0x71) BAD("realloc large grow failed");
+		gfree(lp3);
+		g32 ap = gmemalign(64, 128);
+		memset(G2H(ap), 0x5a, 64);
+		if ((g32)gcall(f_realloc, 2, ap, 64) != ap) BAD("realloc aligned shrink failed");
+		g32 ap2 = (g32)gcall(f_realloc, 2, ap, 256);
+		if (!ap2 || gmalloc_size(ap2) < 256 || ((uint8_t *)G2H(ap2))[63] != 0x5a) BAD("realloc aligned grow failed");
+		gfree(ap2);
 	}
 	for (int run = 0; run < 20000; run++) {
 		char *h = G2H(page + 4096 - 128), *nd = G2H(page);
@@ -806,6 +930,41 @@ int fastlibc_test(void)
 		if (!null_dst && want_mb != (size_t)-1) {
 			size_t check = want_mb < dst_n ? want_mb + 1 : dst_n;
 			if (memcmp(dst_g, dst_h, check * sizeof(wchar_t))) BAD("mbstowcs data differs");
+		}
+	}
+	// vsnprintf simple formats, edge cases, truncation and fallback
+	g32 f_vsnprintf = host_lookup("_vsnprintf");
+	{
+		char *out = G2H(page + 128), *fmt = G2H(page + 512), *s1 = G2H(page + 640), *s2 = G2H(page + 704);
+		uint32_t *ap = G2H(page + 800);
+		strcpy(s1, "walk_upper"), strcpy(s2, "ak47");
+		static const char *const fmts[] = { "%s_%s", "%s_%d_%u_%x_%X_%c_%%", "plain", "%s_%04d", "%.2f" };
+		for (int k = 0; k < 5; k++) {
+			strcpy(fmt, fmts[k]);
+			for (uint32_t cap = 0; cap < 40; cap = cap < 6 ? cap + 1 : cap + 11) {
+				char want[64];
+				memset(out, 0x5a, 64), memset(want, 0x5a, 64);
+				int wn;
+				if (k == 0) {
+					ap[0] = H2G(s1), ap[1] = H2G(s2);
+					wn = snprintf(want, cap, fmts[k], s1, s2);
+				} else if (k == 1) {
+					ap[0] = H2G(s1), ap[1] = (uint32_t)INT32_MIN, ap[2] = 4294967295u, ap[3] = 0xdeadbeefu, ap[4] = 0xcafeu, ap[5] = 'Z';
+					wn = snprintf(want, cap, fmts[k], s1, INT32_MIN, 4294967295u, 0xdeadbeefu, 0xcafeu, 'Z');
+				} else if (k == 2) {
+					wn = snprintf(want, cap, "%s", "plain");
+				} else if (k == 3) {
+					ap[0] = H2G(s2), ap[1] = 7;
+					wn = snprintf(want, cap, fmts[k], s2, 7);
+				} else {
+					double d = 3.25;
+					memcpy(ap, &d, 8);
+					wn = snprintf(want, cap, fmts[k], d);
+				}
+				int gn = (int)gcall(f_vsnprintf, 4, H2G(out), cap, H2G(fmt), H2G(ap));
+				size_t chk = wn >= 0 && (uint32_t)wn < cap ? (size_t)wn + 1 : (size_t)cap;
+				if (gn != wn || (cap && memcmp(out, want, chk))) BAD("vsnprintf(%s, cap=%u) got %d '%s', want %d '%s'", fmts[k], cap, gn, out, wn, want);
+			}
 		}
 	}
 	// sscanf "%i %i %i", "%d %d %d", octal/hex/partial/other-format fallback
@@ -860,12 +1019,78 @@ int fastlibc_test(void)
 		}
 	}
 	if (!sincos_test() || !text_fix_test()) return 0;
+	{
+		g32 f_mp16 = host_lookup("_memset_pattern16");
+		uint8_t *pat = G2H(page + 3072), *gd = G2H(page + 3104), hd[300];
+		for (int i = 0; i < 16; i++) pat[i] = (uint8_t)(0xa0 + i * 7);
+		for (int len = 0; len <= 260; len = len < 40 ? len + 1 : len + 13) {
+			for (int off = 0; off < 16; off += 5) {
+				memset(gd, 0x55, 290), memset(hd, 0x55, 290);
+				memset_pattern16(hd + off, pat, (size_t)len);
+				gcall(f_mp16, 3, page + 3104 + (g32)off, page + 3072, (uint32_t)len);
+				if (memcmp(gd, hd, 290)) BAD("memset_pattern16(len=%d, off=%d) differs", len, off);
+			}
+		}
+	}
 	g32 key = page, get = host_lookup("_pthread_getspecific"), set = host_lookup("_pthread_setspecific"), self = host_lookup("_pthread_self");
 	if ((g32)gcall(host_lookup("_pthread_key_create"), 2, key, 0)) BAD("no key");
 	uint32_t k = *(uint32_t *)G2H(key);
 	if ((g32)gcall(get, 1, k) || (g32)gcall(set, 2, k, 0x12345678) || (g32)gcall(get, 1, k) != 0x12345678) BAD("a thread value is lost");
 	if (!(g32)gcall(self, 0) || (g32)gcall(self, 0) != (g32)gcall(self, 0)) BAD("pthread_self changes");
 	if ((g32)gcall(host_lookup("_pthread_key_delete"), 1, k) || (g32)gcall(get, 1, k)) BAD("a deleted key keeps its value");
+	// Guest mutex/mutexattr init & destroy, and lazy cond init/signal/broadcast/timedwait/destroy
+	{
+		g32 ma = page + 1024, m = page + 1088, c = page + 1152, out_type = page + 1200, ts = page + 1216;
+		g32 f_ma_init = host_lookup("_pthread_mutexattr_init"), f_ma_destroy = host_lookup("_pthread_mutexattr_destroy");
+		g32 f_ma_set = host_lookup("_pthread_mutexattr_settype"), f_ma_get = host_lookup("_pthread_mutexattr_gettype");
+		g32 f_m_init = host_lookup("_pthread_mutex_init"), f_m_destroy = host_lookup("_pthread_mutex_destroy");
+		g32 f_m_lock = host_lookup("_pthread_mutex_lock"), f_m_unlock = host_lookup("_pthread_mutex_unlock");
+		g32 f_c_init = host_lookup("_pthread_cond_init"), f_c_destroy = host_lookup("_pthread_cond_destroy");
+		g32 f_c_sig = host_lookup("_pthread_cond_signal"), f_c_bcast = host_lookup("_pthread_cond_broadcast");
+		g32 f_c_twait = host_lookup("_pthread_cond_timedwait");
+		if ((g32)gcall(f_ma_init, 1, ma) || (g32)gcall(f_ma_get, 2, ma, out_type) || *(uint32_t *)G2H(out_type) != PTHREAD_MUTEX_NORMAL) BAD("mutexattr default type");
+		if ((g32)gcall(f_ma_set, 2, ma, PTHREAD_MUTEX_RECURSIVE) || (g32)gcall(f_ma_get, 2, ma, out_type) || *(uint32_t *)G2H(out_type) != PTHREAD_MUTEX_RECURSIVE) BAD("mutexattr set/get type");
+		if ((g32)gcall(f_m_init, 2, m, ma) || ((uint32_t *)G2H(m))[0] != 0x4d334d58u || ((uint32_t *)G2H(m))[7] != PTHREAD_MUTEX_RECURSIVE) BAD("mutex_init recursive");
+		if ((g32)gcall(f_m_lock, 1, m) || (g32)gcall(f_m_lock, 1, m) || (g32)gcall(f_m_unlock, 1, m) || (g32)gcall(f_m_unlock, 1, m)) BAD("recursive mutex lock/unlock");
+		if ((g32)gcall(f_m_destroy, 1, m) || ((uint32_t *)G2H(m))[0] != 0) BAD("mutex_destroy unlocked");
+		if ((g32)gcall(f_m_init, 2, m, 0) || ((uint32_t *)G2H(m))[7] != PTHREAD_MUTEX_NORMAL) BAD("mutex_init default");
+		if ((g32)gcall(f_m_lock, 1, m) || (g32)gcall(f_m_destroy, 1, m) || ((uint32_t *)G2H(m))[0] != 0) BAD("mutex_destroy locked fallback");
+		if ((g32)gcall(f_ma_destroy, 1, ma)) BAD("mutexattr_destroy");
+		// Lazy cond stays LAZY_COND_SIG across signal/broadcast/destroy without allocating host hcond
+		if ((g32)gcall(f_c_init, 2, c, 0) || ((uint32_t *)G2H(c))[0] != 0x4d33434cu || ((uint32_t *)G2H(c))[2] || ((uint32_t *)G2H(c))[3]) BAD("cond_init not lazy");
+		if ((g32)gcall(f_c_sig, 1, c) || (g32)gcall(f_c_bcast, 1, c) || ((uint32_t *)G2H(c))[0] != 0x4d33434cu) BAD("lazy cond signal/broadcast");
+		if ((g32)gcall(f_c_destroy, 1, c) || ((uint32_t *)G2H(c))[0] != 0) BAD("lazy cond destroy");
+		// Wait upgrades LAZY_COND_SIG -> OUR_COND_SIG and destroy cleans up via host fallback
+		if ((g32)gcall(f_m_init, 2, m, 0) || (g32)gcall(f_c_init, 2, c, 0) || (g32)gcall(f_m_lock, 1, m)) BAD("cond upgrade setup");
+		memset(G2H(ts), 0, 8);
+		if ((g32)gcall(f_c_twait, 3, c, m, ts) != ETIMEDOUT || ((uint32_t *)G2H(c))[0] != 0x4d334358u) BAD("cond_timedwait upgrade");
+		if ((g32)gcall(f_c_sig, 1, c) || (g32)gcall(f_c_bcast, 1, c)) BAD("upgraded cond signal/broadcast");
+		if ((g32)gcall(f_m_unlock, 1, m) || (g32)gcall(f_c_destroy, 1, c) || ((uint32_t *)G2H(c))[0] != 0 || (g32)gcall(f_m_destroy, 1, m)) BAD("upgraded cond destroy");
+	}
+	// Non-C locale maskrune BMP cache: miss + hit + collision + locale switch invalidation
+	{
+		const char *cur = setlocale(LC_CTYPE, NULL);
+		char saved[128];
+		snprintf(saved, sizeof saved, "%s", cur ? cur : "C");
+		if (setlocale(LC_CTYPE, "en_US.UTF-8") || setlocale(LC_CTYPE, "UTF-8")) {
+			fastlibc_set_c_locale(0);
+			static const int32_t runes[] = { 0x0041, 0x00c9, 0x00e9, 0x01e8, 0x03b1, 0x4e2d, 0xfffd, 0x1f600, -1 };
+			for (int pass = 0; pass < 3; pass++) {
+				for (unsigned i = 0; i < sizeof runes / sizeof *runes; i++) {
+					uint32_t rm = 0x0000ff00u | 0x00004000u | 0x00000200u | 0x00000100u;
+					uint32_t want = (uint32_t)__maskrune(runes[i], rm);
+					uint32_t got = (uint32_t)gcall(f_maskrune, 2, (uint32_t)runes[i], rm);
+					if (got != want) BAD("utf8 maskrune(%#x, pass=%d) got %#x, want %#x", runes[i], pass, got, want);
+				}
+			}
+			setlocale(LC_CTYPE, "C");
+			fastlibc_set_c_locale(1);
+			if ((uint32_t)gcall(f_maskrune, 2, 0x00e9, 0xffffffffu) != 0 || maskrune_bmp_cache[0xe9].rune != 0xffffffffu) BAD("maskrune C locale stale cache");
+		}
+		setlocale(LC_CTYPE, saved);
+		const char *restored = setlocale(LC_CTYPE, NULL);
+		fastlibc_set_c_locale(!restored || !strcmp(restored, "C") || !strcmp(restored, "POSIX"));
+	}
 	low_free(order);
 	low_free(page);
 	return 1;

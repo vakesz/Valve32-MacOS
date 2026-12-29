@@ -61,6 +61,28 @@ void *valve32_fast_memset(void *d, int c, size n)
 	return d;
 }
 
+void valve32_fast_memset_pattern16(void *d, const void *pat, size n)
+{
+	unsigned char *p = d, *end = p + n;
+	if (n < 16) {
+		const unsigned char *q = pat;
+		for (size i = 0; i < n; i++) p[i] = q[i];
+		return;
+	}
+	__m128i v = _mm_loadu_si128((const void *)pat);
+	for (; p + 64 <= end; p += 64) {
+		_mm_storeu_si128((void *)p, v);
+		_mm_storeu_si128((void *)(p + 16), v);
+		_mm_storeu_si128((void *)(p + 32), v);
+		_mm_storeu_si128((void *)(p + 48), v);
+	}
+	for (; p + 16 <= end; p += 16) _mm_storeu_si128((void *)p, v);
+	if (p < end) {
+		const unsigned char *q = pat;
+		for (size i = 0; p + i < end; i++) p[i] = q[i];
+	}
+}
+
 // Overlap is allowed: on the Mac memcpy is memmove, and games came to rely on it.
 void *valve32_fast_memmove(void *d, const void *s, size n)
 {
@@ -976,6 +998,34 @@ struct words { void *self; struct bin *cache; };	// the first of a thread's valu
 #define WORDS STACK_WORDS[(size)__builtin_frame_address(0) >> 12]
 #define MUTEX_SIG 0x4d334d58u
 #define COND_SIG 0x4d334358u
+#define LAZY_COND_SIG 0x4d33434cu
+
+int valve32_fast_pthread_mutex_init(unsigned *m, const unsigned *attr)
+{
+	for (int i = 0; i < 11; i++) m[i] = 0;
+	m[7] = attr ? attr[1] : 0;	// PTHREAD_MUTEX_NORMAL
+	__atomic_store_n(&m[0], MUTEX_SIG, __ATOMIC_RELEASE);
+	return 0;
+}
+
+int valve32_fast_pthread_mutex_destroy(unsigned *m)
+{
+	if (m[0] == MUTEX_SIG && m[4] != 0) return -1;	// locked: let host handle
+	for (int i = 0; i < 11; i++) m[i] = 0;
+	return 0;
+}
+
+int valve32_fast_pthread_mutexattr_init(unsigned *a)
+{
+	a[0] = 0x4d544154u;
+	a[1] = 0;	// PTHREAD_MUTEX_NORMAL
+	a[2] = 0;
+	return 0;
+}
+
+int valve32_fast_pthread_mutexattr_destroy(unsigned *a) { (void)a; return 0; }
+int valve32_fast_pthread_mutexattr_settype(unsigned *a, unsigned type) { a[1] = type; return 0; }
+int valve32_fast_pthread_mutexattr_gettype(const unsigned *a, unsigned *type) { *type = a[1]; return 0; }
 
 int valve32_fast_pthread_mutex_lock(struct mutex *m)
 {
@@ -1005,11 +1055,27 @@ int valve32_fast_pthread_mutex_unlock(struct mutex *m)
 	return -1;
 }
 
-// A waiter counts itself before it lets go of the mutex.
+int valve32_fast_pthread_cond_init(unsigned *c, const unsigned *attr)
+{
+	(void)attr;
+	for (int i = 0; i < 7; i++) c[i] = 0;
+	__atomic_store_n(&c[0], LAZY_COND_SIG, __ATOMIC_RELEASE);
+	return 0;
+}
+
+int valve32_fast_pthread_cond_destroy(unsigned *c)
+{
+	if (__atomic_load_n(&c[0], __ATOMIC_ACQUIRE) == COND_SIG) return -1;
+	for (int i = 0; i < 7; i++) c[i] = 0;
+	return 0;
+}
+
+// A waiter counts itself (and upgrades LAZY_COND_SIG -> COND_SIG) before letting go of the mutex.
 int valve32_fast_pthread_cond_signal(struct cond *c)
 {
 	__sync_synchronize();
-	return c->sig == COND_SIG && !c->waiters ? 0 : -1;
+	unsigned sig = __atomic_load_n(&c->sig, __ATOMIC_ACQUIRE);
+	return (sig == COND_SIG && !c->waiters) || sig == LAZY_COND_SIG ? 0 : -1;
 }
 int valve32_fast_pthread_cond_broadcast(struct cond *c) { return valve32_fast_pthread_cond_signal(c); }
 
@@ -1041,6 +1107,11 @@ int valve32_fast_free(unsigned *p)
 	b->head = p;
 	b->count++;
 	return 0;
+}
+void *valve32_fast_realloc(unsigned *p, size n)
+{
+	if (!p || !n || ((size)p & 15) || p[-2] != MAGIC || p[-3] > 144 || n > p[-4]) return 0;
+	return p;
 }
 
 int valve32_fast_OSAtomicAdd32(int n, volatile int *p) { return __sync_add_and_fetch(p, n); }
@@ -1077,8 +1148,10 @@ float valve32_fast_fmodf(float x, float y)
 
 BONE_INLINE double sine(double x) { __m128d s, c; sines_and_cosines(_mm_set1_pd(x), &s, &c); return _mm_cvtsd_f64(s); }
 BONE_INLINE double cosine(double x) { __m128d s, c; sines_and_cosines(_mm_set1_pd(x), &s, &c); return _mm_cvtsd_f64(c); }
+BONE_INLINE double tangent(double x) { __m128d s, c; sines_and_cosines(_mm_set1_pd(x), &s, &c); return _mm_cvtsd_f64(s) / _mm_cvtsd_f64(c); }
 double valve32_fast_sin(double x) { return sine(x); }
 double valve32_fast_cos(double x) { return cosine(x); }
+double valve32_fast_tan(double x) { return tangent(x); }
 float valve32_fast_sinf(float x) { return (float)sine(x); }
 float valve32_fast_cosf(float x) { return (float)cosine(x); }
 
@@ -1134,8 +1207,10 @@ float valve32_fast_powf(float x, float y) { return (float)arm_pow(x, y); }
 // The same with the answer in %xmm0, for src/textfix.c.
 __m128d valve32_fast_sin_xmm(double x) { return _mm_set_sd(sine(x)); }
 __m128d valve32_fast_cos_xmm(double x) { return _mm_set_sd(cosine(x)); }
+__m128d valve32_fast_tan_xmm(double x) { return _mm_set_sd(tangent(x)); }
 __m128 valve32_fast_sinf_xmm(float x) { return _mm_set_ss((float)sine(x)); }
 __m128 valve32_fast_cosf_xmm(float x) { return _mm_set_ss((float)cosine(x)); }
+__m128 valve32_fast_fmodf_xmm(float x, float y) { return _mm_set_ss(valve32_fast_fmodf(x, y)); }
 __m128d valve32_fast_asin_xmm(double x) { return _mm_set_sd(arcsine(x)); }
 __m128d valve32_fast_acos_xmm(double x) { return _mm_set_sd(arccosine(x)); }
 __m128d valve32_fast_atan2_xmm(double y, double x) { return _mm_set_sd(angle_of(y, x)); }
@@ -1244,6 +1319,76 @@ float valve32_fast_quaternion_normalize(float *q)
 	length = __builtin_sqrtf(length);
 	_mm_storeu_ps(q, _mm_mul_ps(_mm_set1_ps(1.0f / length), _mm_loadu_ps(q)));
 	return length;
+}
+void valve32_fast_quaternion_normalize_void(float *q)
+{
+	float length = q[1] * q[1] + q[0] * q[0];
+	length += q[2] * q[2], length += q[3] * q[3];
+	if (!(length > 0)) return;
+	length = __builtin_sqrtf(length);
+	_mm_storeu_ps(q, _mm_mul_ps(_mm_set1_ps(1.0f / length), _mm_loadu_ps(q)));
+}
+
+// Fast leaf vsnprintf for plain %s/%c/%d/%i/%u/%x/%X/%% formats that fit without truncation.
+// Returns -1 on anything else so the host handles flags, floats, width, or exact truncation length.
+int valve32_fast_vsnprintf_simple(char *buf, unsigned size, const char *fmt, const unsigned *ap)
+{
+	if (!buf || !size || !fmt) return -1;
+	unsigned pos = 0, lim = size - 1;
+	while (*fmt) {
+		char c = *fmt++;
+		if (c != '%') {
+			if (pos >= lim) return -1;
+			buf[pos++] = c;
+			continue;
+		}
+		c = *fmt++;
+		if (c == '%') {
+			if (pos >= lim) return -1;
+			buf[pos++] = '%';
+			continue;
+		}
+		if (!ap) return -1;
+		if (c == 'c') {
+			if (pos >= lim) return -1;
+			buf[pos++] = (char)(*ap++);
+		} else if (c == 's') {
+			const char *s = (const char *)(unsigned long)(*ap++);
+			if (!s) return -1;
+			while (*s) {
+				if (pos >= lim) return -1;
+				buf[pos++] = *s++;
+			}
+		} else if (c == 'd' || c == 'i' || c == 'u') {
+			unsigned u = *ap++;
+			if (c != 'u' && (int)u < 0) {
+				if (pos >= lim) return -1;
+				buf[pos++] = '-';
+				u = 0u - u;
+			}
+			char tmp[12];
+			unsigned n = 0;
+			do { tmp[n++] = (char)('0' + (u % 10)); u /= 10; } while (u);
+			if (pos + n > lim) return -1;
+			while (n) buf[pos++] = tmp[--n];
+		} else if (c == 'x' || c == 'X') {
+			unsigned u = *ap++;
+			const char base = c == 'x' ? 'a' : 'A';
+			char tmp[10];
+			unsigned n = 0;
+			do {
+				unsigned d = u & 15;
+				tmp[n++] = (char)(d < 10 ? '0' + d : base + (d - 10));
+				u >>= 4;
+			} while (u);
+			if (pos + n > lim) return -1;
+			while (n) buf[pos++] = tmp[--n];
+		} else {
+			return -1;
+		}
+	}
+	buf[pos] = 0;
+	return (int)pos;
 }
 
 // CUtlMap<int, CEconItemAttributeDefinition>::Find
@@ -1376,4 +1521,139 @@ const struct water_poly *valve32_fast_water_polys(const struct water_poly *poly,
 	*(unsigned **)w->write = command;
 	*(float **)w->corner = out;
 	return poly;
+}
+
+// CS:S stdshader_dx9: convert modulation RGB (when <= 1.0f) through GammaToLinear's
+// 256-entry table in SSE2 without x87 return/store round-trips.
+void valve32_fast_gamma_mod3(float *color, const float *table)
+{
+	const __m128 scale = _mm_set_ss(255.0f);
+	for (int i = 0; i < 3; i++) {
+		float x = color[i];
+		if (x <= 1.0f) {
+			if (x < 0.0f) color[i] = 0.0f;
+			else if (x >= 0.949999988079071f) color[i] = 1.0f;
+			else color[i] = table[_mm_cvtss_si32(_mm_mul_ss(_mm_set_ss(x), scale))];
+		}
+	}
+}
+
+// CS:S source_casings fast-paths in guest code (avoiding ~1600 host transitions/frame).
+// Offsets match src/patches/source_casings.c for CS:S 2017 client.dylib.
+struct casing_pose { unsigned handle, model, origin[3], angles[3], sequence, cycle, group; };
+struct casing_shown { unsigned one, bones_of; struct casing_pose pose; };
+struct casing_ctx { unsigned orig_show, leaf_system, bone_frame; struct casing_shown seen[4096]; };
+
+unsigned valve32_fast_casing_frame(unsigned orig_frame, unsigned one, unsigned arg1, unsigned arg2)
+{
+	enum { FLAGS = 0x870, IMPACT = 0x8d4, SPEED = 0x8f0, PUSH = 0x908, COLLIDES = 0x1000 };
+	enum { OTHERS = 0x1 | 0x2 | 0x8 | 0x10 | 0x20 | 0x400 | 0x4000 | 0x8000 | 0x40000 | 0x1000000 | 0x8000000 | 0x10000000 | 0x20000000 };
+	unsigned *flags_p = (unsigned *)(one + FLAGS);
+	const unsigned flags = *flags_p;
+	int still = 0;
+	if ((flags & COLLIDES) && !(flags & OTHERS) && !*(const unsigned *)(one + IMPACT)) {
+		const unsigned *sp = (const unsigned *)(one + SPEED);
+		const unsigned *pu = (const unsigned *)(one + PUSH);
+		if ((((sp[0] | pu[0]) | (sp[1] | pu[1]) | (sp[2] | pu[2])) << 1) == 0) still = 1;
+	}
+	if (still) *flags_p = flags & ~COLLIDES;
+	unsigned ret = ((unsigned (*)(unsigned, unsigned, unsigned))orig_frame)(one, arg1, arg2);
+	if (still) *flags_p |= COLLIDES;
+	return ret;
+}
+
+unsigned valve32_fast_casing_show(struct casing_ctx *ctx, unsigned self, unsigned one)
+{
+	enum { HANDLE = 0x72, MODEL = 0x50, ORIGIN = 0x280, ANGLES = 0x2bc, BONES_OF = 0x554, SEQUENCE = 0x7b0, CYCLE = 0x7b8, GROUP = 0x8d0 };
+	enum { RENDERABLES = 0x20, RENDERABLE = 0x28, STATE = 0x1c, CHANGED = 0x10, NONE = 0xffff };
+	const unsigned *orig = (const unsigned *)(one + ORIGIN);
+	const unsigned *ang = (const unsigned *)(one + ANGLES);
+	struct casing_pose now = {
+		.handle = *(const unsigned *)(one + HANDLE) & 0xffffu,
+		.model = *(const unsigned *)(one + MODEL),
+		.origin = { orig[0], orig[1], orig[2] },
+		.angles = { ang[0], ang[1], ang[2] },
+		.sequence = *(const unsigned *)(one + SEQUENCE),
+		.cycle = *(const unsigned *)(one + CYCLE),
+		.group = *(const unsigned *)(one + GROUP),
+	};
+	const unsigned this_frame = *(const unsigned *)ctx->bone_frame;
+	struct casing_shown *was = &ctx->seen[now.handle & 4095u];
+	const int same = was->one == one && now.handle != NONE &&
+	                 was->pose.handle == now.handle && was->pose.model == now.model &&
+	                 was->pose.origin[0] == now.origin[0] && was->pose.origin[1] == now.origin[1] && was->pose.origin[2] == now.origin[2] &&
+	                 was->pose.angles[0] == now.angles[0] && was->pose.angles[1] == now.angles[1] && was->pose.angles[2] == now.angles[2] &&
+	                 was->pose.sequence == now.sequence && was->pose.cycle == now.cycle && was->pose.group == now.group;
+	unsigned char *state = 0;
+	if (same) {
+		const unsigned it = *(const unsigned *)(ctx->leaf_system + RENDERABLES) + now.handle * RENDERABLE;
+		if (*(const unsigned *)it == one + 4 && !(*(unsigned char *)(it + STATE) & CHANGED))
+			state = (unsigned char *)(it + STATE);
+	}
+	const int posed = same && *(const unsigned *)(one + BONES_OF) == was->bones_of;
+	if (state) *state |= CHANGED;
+	unsigned ret = ((unsigned (*)(unsigned, unsigned))ctx->orig_show)(self, one);
+	if (state) *state &= (unsigned char)~CHANGED;
+	if (posed) *(unsigned *)(one + BONES_OF) = this_frame;
+	now.handle = *(const unsigned *)(one + HANDLE) & 0xffffu;
+	struct casing_shown *dst = &ctx->seen[now.handle & 4095u];
+	dst->one = one;
+	dst->bones_of = this_frame;
+	dst->pose = now;
+	return ret;
+}
+
+// CS:S shaderapidx9 ComputeVertexDescription cache: stores the 156-byte VertexDesc_t template
+// computed with pVertexMemory == 0 and adds pVertexMemory to each active attribute pointer.
+struct vdesc_entry {
+	unsigned fmt_lo, fmt_hi;
+	unsigned state;		// 0 = empty, 1 = filling, 2 = ready
+	unsigned ptr_mask;	// bit k (0..17) set if tmpl[21 + k] != dummy_addr
+	unsigned tmpl[39];	// 156 bytes = VertexDesc_t computed with pVertexMemory == 0
+};
+struct vdesc_cache {
+	unsigned orig_fn;
+	unsigned dummy_addr;
+	struct vdesc_entry entries[128];
+};
+
+static inline void vdesc_apply(const unsigned *tmpl, unsigned mask, unsigned pVertexMemory, unsigned *desc)
+{
+	const unsigned char *s = (const unsigned char *)tmpl;
+	unsigned char *d = (unsigned char *)desc;
+	for (int i = 0; i < 9; i++)
+		_mm_storeu_si128((void *)(d + i * 16), _mm_loadu_si128((const void *)(s + i * 16)));
+	desc[36] = tmpl[36];
+	desc[37] = tmpl[37];
+	desc[38] = tmpl[38];
+	while (mask) {
+		unsigned k = (unsigned)__builtin_ctz(mask);
+		desc[21 + k] += pVertexMemory;
+		mask &= mask - 1;
+	}
+}
+
+void valve32_fast_compute_vertex_desc(struct vdesc_cache *cache, unsigned pVertexMemory, unsigned fmt_lo, unsigned fmt_hi, unsigned *desc)
+{
+	unsigned idx = (fmt_lo ^ (fmt_lo >> 7) ^ (fmt_hi * 31u)) & 127u;
+	struct vdesc_entry *e = &cache->entries[idx];
+	if (__atomic_load_n(&e->state, __ATOMIC_ACQUIRE) == 2 && e->fmt_lo == fmt_lo && e->fmt_hi == fmt_hi) {
+		vdesc_apply(e->tmpl, e->ptr_mask, pVertexMemory, desc);
+		return;
+	}
+	unsigned zero = 0;
+	if (__atomic_load_n(&e->state, __ATOMIC_RELAXED) == 0 &&
+	    __atomic_compare_exchange_n(&e->state, &zero, 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) {
+		((void (*)(unsigned, unsigned, unsigned, unsigned *))cache->orig_fn)(0, fmt_lo, fmt_hi, e->tmpl);
+		unsigned mask = 0, dummy = cache->dummy_addr;
+		for (unsigned k = 0; k < 18; k++)
+			if (e->tmpl[21 + k] != dummy) mask |= 1u << k;
+		e->ptr_mask = mask;
+		e->fmt_lo = fmt_lo;
+		e->fmt_hi = fmt_hi;
+		__atomic_store_n(&e->state, 2, __ATOMIC_RELEASE);
+		vdesc_apply(e->tmpl, mask, pVertexMemory, desc);
+		return;
+	}
+	((void (*)(unsigned, unsigned, unsigned, unsigned *))cache->orig_fn)(pVertexMemory, fmt_lo, fmt_hi, desc);
 }
