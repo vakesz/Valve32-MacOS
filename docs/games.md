@@ -45,7 +45,8 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
 - **Textures of models** (`src/patches/goldsrc_model_textures.c`): many models have
   them in a second file, which the engine reads when it first draws the model.
   They are loaded with the level instead, and so are the marks of shots, blood
-  and explosions, which the engine reads when the first of each is made.
+  and explosions, which the engine reads when the first of each is made, and the
+  smoke of Counter-Strike's grenades.
 - **Loading** (`src/patches/goldsrc_loading.c`): the colors of a texture are worked out
   once instead of for every pixel, files are checked with the CRC-32 of macOS, and
   Steam is asked once in ten seconds, not for every model, whether the player owns
@@ -53,6 +54,13 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
 - **Memory** (`src/patches/goldsrc_memory.c`): the engine takes 40 MB for models and
   sounds, less than a level of Counter-Strike has, and read what did not fit again in
   the middle of a fight. It gets 512 MB of address space.
+- **Files that are missing** (`src/patches/goldsrc_files.c`): the engine looks in 12
+  places for each and reads whole folders for a name in other capitals. A missing file
+  is remembered for ten seconds, or until the game writes a file.
+- **Spawning** (`src/patches/goldsrc_spawn.c`): Counter-Strike reads the map's
+  description again for every changed line of the scoreboard, and searches all the map's
+  entities for a spectator's place whenever a round starts. The first is kept for ten seconds, the second for good. A build with
+  `make app CC="clang -DCHECK_PATCHES"` compares the second with the game's own.
 - **Text pages** (`src/patches/goldsrc_text_pages.c`): a new letter goes into any
   texture with room for it, not only the newest, and `src/engine/gl_upload.c` makes
   empty ones along with the level.

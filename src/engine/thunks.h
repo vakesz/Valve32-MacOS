@@ -28,7 +28,7 @@ void gl_buffer_written(g32 at, uint32_t size);		// ...: guest code wrote there a
 void gl_buffer_bindings_unknown(void);
 void gl_made_current(void *context);
 extern void *gl_last_context;			// the CGL context the program last made current
-extern uint32_t files_created;			// counts files the program may have made or renamed (libc.c)
+extern _Atomic uint32_t files_created;			// counts files the program may have made or renamed (libc.c)
 g32 hfn_stub(struct hfn *f);				// a stub for a dynamically made entry
 g32 fastlibc_code_for(const char *name, g32 (*stub)(struct hfn *));	// leaf libc calls as guest code (fastlibc.c)
 g32 fastlibc_wrap(const char *name, g32 (*stub)(struct hfn *), g32 fallback);

@@ -8,7 +8,8 @@
 //
 // The marks that shots, blood and explosions leave are read from decals.wad when the first
 // of each kind is made, about 1 ms for each and up to 8 ms for the first shot. They are
-// loaded with the first level too.
+// loaded with the first level too. So is the smoke of Counter-Strike's grenades, which was
+// read when the first one went off.
 #include "../engine/patches.h"
 #include <string.h>
 
@@ -20,6 +21,7 @@ enum {
 	// The engine quits when one of its tables is full: 1024 models, 4800 textures
 	MODELS = 800, ALL_TEXTURES = 3500,
 };
+static g32 precache, mipmaps;
 static g32 load_model, check, models, all_textures, name_mark, mark_place, mark_texture;
 
 // model_t *Mod_ForName(name, whether to quit without the file, whether to note its checksum)
@@ -59,6 +61,19 @@ static void mark_for(uint32_t *a, struct hres *r)
 	}
 }
 
+// int CL_PrecacheResources(void): 0 if a file is missing and the game leaves the server
+static void precache_for(uint32_t *a, struct hres *r)
+{
+	static g32 smoke;
+	(void)a;
+	r->rax = gcall(precache, 0);
+	if (!(uint32_t)r->rax || *(int *)G2H(models) >= MODELS || *(int *)G2H(all_textures) >= ALL_TEXTURES) return;
+	if (!smoke) strcpy(G2H(smoke = gcalloc(1, NAME)), "sprites/gas_puff_01.spr");
+	*(int *)G2H(mipmaps) = 0;			// as SPR_Load does
+	gcall(load_model, 3, smoke, 0, 1);
+	*(int *)G2H(mipmaps) = 1;
+}
+
 static int is_call(g32 at, g32 to)
 {
 	const uint8_t *call = G2H(at);
@@ -80,6 +95,11 @@ static int apply(struct image *img)
 	name_mark = macho_local_sym(img, "_Draw_DecalSetName"), mark_place = macho_local_sym(img, "_Draw_DecalIndex"), mark_texture = macho_local_sym(img, "_Draw_DecalTexture");
 	if (!fn || !load_model || !check || !models || !all_textures || !name_mark || !mark_place || !mark_texture) return 0;
 	if (!is_call(fn + CALL, load_model) || !is_call(fn + CALL_MARK, name_mark)) return 0;
+	if (playing_goldsrc & (CS16 | CONDITION_ZERO | DELETED_SCENES)) {
+		static struct hfn native_all = R("valve32_goldsrc_precache", precache_for);
+		mipmaps = macho_local_sym(img, "_gSpriteMipMap");
+		if (!mipmaps || !(precache = patch_take_over(img, "_CL_PrecacheResources", &native_all))) return 0;
+	}
 	set_call(fn + CALL, &native);
 	set_call(fn + CALL_MARK, &native_mark);
 	return 1;
@@ -89,6 +109,6 @@ const struct guest_patch patch_goldsrc_model_textures = {
 	.library = "hw.dylib",
 	.sha256 = "df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a", .tested_games = ALL_GOLDSRC,
 	.game = "GoldSrc",
-	.what = "textures of models and of shot marks are loaded with the level",
+	.what = "textures of models, shot marks and smoke are loaded with the level",
 	.apply = apply,
 };

@@ -2,7 +2,9 @@
 // name in other capitals. Counter-Strike asks for the map's description at every
 // spawn, in 14 places, so a round start with 24 players read 336 folders in one
 // frame (15 ms). Where the volume ignores case, a missing file has no such twin.
-// Files found missing are also remembered for a moment, until the game creates one.
+// Files found missing are also remembered for some seconds, until the game creates one:
+// servers have words announced for which there is no sound, and each was looked for in 12
+// places, twice, whenever it came up.
 #include "../engine/patches.h"
 #include "../engine/thunks.h"
 #include <errno.h>
@@ -13,8 +15,8 @@
 #include <time.h>
 #include <unistd.h>
 
-enum { NAME_MAX_ = 0x400, SLOTS = 256 };
-static g32 find_original, stat_original;
+enum { NAME_MAX_ = 0x400, SLOTS = 1024, SECONDS = 10 };
+static g32 find_original, stat_original, open_original;
 
 static struct { uint32_t created; uint64_t until; char path[512]; } missing[SLOTS];
 
@@ -52,24 +54,39 @@ static void find(uint32_t *a, struct hres *r)
 	r->rax = small;
 }
 
+// whether path was missing a moment ago; otherwise its slot is ready for note_missing
+static int known_missing(const char *path)
+{
+	const unsigned i = slot_of(path);
+	return missing[i].created == files_created && clock_gettime_nsec_np(CLOCK_UPTIME_RAW) < missing[i].until && !strcmp(missing[i].path, path);
+}
+static void note_missing(const char *path, uint32_t created)
+{
+	const unsigned i = slot_of(path);
+	strcpy(missing[i].path, path);
+	missing[i].created = created, missing[i].until = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) + SECONDS * 1000000000ull;
+}
+
 // int CFileSystem_Stdio::FS_stat(const char *path, struct stat *)
 static void fs_stat(uint32_t *a, struct hres *r)
 {
 	const char *path = G2H(a[1]);
-	size_t len = strlen(path);
-	if (!on_main_thread() || len >= sizeof missing[0].path) { r->rax = gcall(stat_original, 3, a[0], a[1], a[2]); return; }
-	unsigned i = slot_of(path);
-	uint32_t created = files_created;
-	uint64_t now = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
-	if (missing[i].created == created && now < missing[i].until && !strcmp(missing[i].path, path)) {
-		errno = ENOENT;
-		r->rax = (uint32_t)-1;
-		return;
-	}
+	const int remember = on_main_thread() && strlen(path) < sizeof missing[0].path;
+	const uint32_t created = files_created;
+	if (remember && known_missing(path)) { errno = ENOENT; r->rax = (uint32_t)-1; return; }
 	r->rax = gcall(stat_original, 3, a[0], a[1], a[2]);
-	if ((int32_t)r->rax != -1 || errno != ENOENT) return;
-	memcpy(missing[i].path, path, len + 1);
-	missing[i].created = created, missing[i].until = now + 50000000;
+	if (remember && (int32_t)r->rax == -1 && errno == ENOENT) note_missing(path, created);
+}
+
+// FILE *CFileSystem_Stdio::FS_fopen(const char *path, const char *mode, bool)
+static void fs_open(uint32_t *a, struct hres *r)
+{
+	const char *path = G2H(a[1]), *mode = G2H(a[2]);
+	const int remember = on_main_thread() && *mode == 'r' && !strchr(mode, '+') && strlen(path) < sizeof missing[0].path;
+	const uint32_t created = files_created;
+	if (remember && known_missing(path)) { errno = ENOENT; r->rax = 0; return; }
+	r->rax = gcall(open_original, 4, a[0], a[1], a[2], a[3]);
+	if (remember && !(uint32_t)r->rax && errno == ENOENT) note_missing(path, created);
 }
 
 // moves the first n bytes of the function at fn, whole instructions that work anywhere, and jumps to the rest
@@ -85,13 +102,14 @@ static g32 keep(g32 fn, const uint8_t *begins, unsigned n)
 
 static int apply(struct image *img)
 {
-	static const char find_name[] = "__Z28findFileInDirCaseInsensitivePKc", stat_name[] = "__ZN17CFileSystem_Stdio7FS_statEPKcP4stat";
+	static const char find_name[] = "__Z28findFileInDirCaseInsensitivePKc", stat_name[] = "__ZN17CFileSystem_Stdio7FS_statEPKcP4stat", open_name[] = "__ZN17CFileSystem_Stdio8FS_fopenEPKcS1_b";
 	static const uint8_t find_begins[] = { 0x55, 0x89, 0xe5, 0x53, 0x57, 0x56 };			// push ebp; mov ebp,esp; push ebx, edi, esi
 	static const uint8_t stat_begins[] = { 0x55, 0x89, 0xe5, 0x57, 0x56, 0x83, 0xec, 0x10 };	// ...; sub esp,16
-	static struct hfn native_find = R("valve32_goldsrc_find_file", find), native_stat = R("valve32_goldsrc_file_stat", fs_stat);
+	static struct hfn native_find = R("valve32_goldsrc_find_file", find), native_stat = R("valve32_goldsrc_file_stat", fs_stat), native_open = R("valve32_goldsrc_file_open", fs_open);
 	find_original = keep(macho_local_sym(img, find_name), find_begins, sizeof find_begins);
 	stat_original = keep(macho_local_sym(img, stat_name), stat_begins, sizeof stat_begins);
-	return find_original && stat_original && patch_jump(img, find_name, &native_find) && patch_jump(img, stat_name, &native_stat);
+	open_original = keep(macho_local_sym(img, open_name), find_begins, sizeof find_begins);
+	return find_original && stat_original && open_original && patch_jump(img, find_name, &native_find) && patch_jump(img, stat_name, &native_stat) && patch_jump(img, open_name, &native_open);
 }
 
 const struct guest_patch patch_goldsrc_files = {
