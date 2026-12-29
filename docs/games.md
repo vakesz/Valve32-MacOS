@@ -46,6 +46,10 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
   them in a second file, which the engine reads when it first draws the model.
   They are loaded with the level instead, and so are the marks of shots, blood
   and explosions, which the engine reads when the first of each is made.
+- **Loading** (`src/patches/goldsrc_loading.c`): the colors of a texture are worked out
+  once instead of for every pixel, files are checked with the CRC-32 of macOS, and
+  Steam is asked once in ten seconds, not for every model, whether the player owns
+  Condition Zero.
 - **Texture names** (`src/engine/gl_upload.c`): asking the driver for a name makes it
   finish its work first, so names are asked for 2048 at a time.
 - **Models** (`src/patches/goldsrc_lambert.c`): meshes are lit and drawn from a
