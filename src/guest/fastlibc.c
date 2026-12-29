@@ -1657,3 +1657,58 @@ void valve32_fast_compute_vertex_desc(struct vdesc_cache *cache, unsigned pVerte
 	}
 	((void (*)(unsigned, unsigned, unsigned, unsigned *))cache->orig_fn)(pVertexMemory, fmt_lo, fmt_hi, desc);
 }
+
+// CS:S C_BasePlayer::Simulate asks in every frame what every other player stands on, only for
+// the sound of a step. Mostly no step is due: then the game's own code returns before it looks
+// at the ground. The same tests as there, in the same order; they change nothing here.
+struct step_ctx {
+	unsigned orig_ground, step_sound, globals;	// globals: address of the pointer to CGlobalVarsBase *
+	const float *min_speed, *per_second;
+};
+unsigned valve32_fast_step_ground(const struct step_ctx *ctx, unsigned one, const float *speed)
+{
+	enum { STEP_SOUND = 0x54c, STEP_TIME = 0x1044, FRAME_TIME = 0x10 };
+	if (*(const unsigned *)(*(const unsigned *)one + STEP_SOUND) == ctx->step_sound) {
+		if (!(speed[1] * speed[1] + speed[0] * speed[0] >= *ctx->min_speed)) return 0;
+		const float left = *(const float *)(one + STEP_TIME);
+		if (left > 0) {
+			const float frame = *(const float *)(**(const unsigned *const *const *)ctx->globals + FRAME_TIME);
+			if (left + frame * *ctx->per_second > 0) return 0;
+		}
+	}
+	return ((unsigned (*)(unsigned))ctx->orig_ground)(one);
+}
+
+// CS:S CClientShadowMgr::ComputeBoundingSphere: the same models are asked for again for every
+// shadow near them. Nothing moves while the shadows and the visibility tree are updated, so
+// within one such pass the first answer is kept.
+struct sphere { unsigned one, pass; float at[3], radius; };
+struct sphere_ctx {
+	unsigned orig, active, pass;
+	struct sphere seen[1024];
+};
+void valve32_fast_sphere(struct sphere_ctx *ctx, unsigned self, unsigned one, float *at, float *radius)
+{
+	void (*orig)(unsigned, unsigned, float *, float *) = (void *)ctx->orig;
+	if (!ctx->active) {
+		orig(self, one, at, radius);
+		return;
+	}
+	struct sphere *s = &ctx->seen[(one >> 4 ^ one >> 14) & 1023];
+	if (s->one != one || s->pass != ctx->pass) {
+		orig(self, one, s->at, &s->radius);
+		s->one = one;
+		s->pass = ctx->pass;
+	}
+	at[0] = s->at[0];
+	at[1] = s->at[1];
+	at[2] = s->at[2];
+	*radius = s->radius;
+}
+void valve32_fast_sphere_pass(struct sphere_ctx *ctx, unsigned orig, unsigned self)
+{
+	ctx->pass++;
+	ctx->active = 1;
+	((void (*)(unsigned))orig)(self);
+	ctx->active = 0;
+}

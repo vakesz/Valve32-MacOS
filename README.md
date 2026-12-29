@@ -49,7 +49,7 @@ they come from Steam, which checks that you own them.
 | Counter-Strike 1.6 | Plays online and on your own server | 650 to 960 |
 | Counter-Strike: Condition Zero | Every map starts, plays on your own server | 670 |
 | Counter-Strike: Condition Zero Deleted Scenes | Every map runs | 385 to 825 |
-| Counter-Strike: Source \* | Plays online and on your own server | 85 to 140 |
+| Counter-Strike: Source \* | Plays online and on your own server | 90 to 280 |
 | Day of Defeat | Every map starts, plays on your own server | 740 |
 | Day of Defeat: Source \* | Every map runs on your own server | 115 to 135 |
 | Deathmatch Classic | Every map starts, plays on your own server | 1235 |

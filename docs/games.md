@@ -279,6 +279,16 @@ neighbors overlap by one pixel.
 - `src/patches/source_css_fast.c` remembers how the vertices of each format of
   Counter-Strike: Source are laid out and compares shader constants with SSE2;
   `src/patches/source_shaders.c` looks up a model's colour without x87 code.
+- Counter-Strike: Source traces in every frame what each other player stands on, for the sound
+  of a step that is due a few times per second, and works out again and again where the models
+  near each shadow are. `src/patches/source_repeats.c` asks only when a step is due and keeps
+  the places while the shadows are gone through. The `CHECK_PATCHES` build compares both with
+  the game's own.
+- After every frame macOS asks the window server two questions, which kept OpenGL's own thread
+  waiting for 13% of its time in Counter-Strike: Source. `src/engine/present.c` leaves them out
+  there and in the GoldSrc games. The other Source games have not been tested with it.
+- Counter-Strike: Source draws at most 300 frames per second unless `fps_max` says otherwise. It
+  can only be changed in the menu or as a spectator; a benchmark needs `+fps_max 0`.
 - A demo of SourceTV is drawn with the spectator's overview map, which costs about a tenth of a
   frame on a full server. In play it only shows to those who watch.
 - Counter-Strike: Source sets the cursor in every frame. `src/engine/objc.m` leaves it at that

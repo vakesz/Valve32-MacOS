@@ -1,5 +1,6 @@
 // Counter-Strike: Source (2017 build): small hot-loop fixes across shaderapidx9,
 // vphysics, and client:
+// - libtogl.dylib: the window server is not asked about every frame (present.c).
 // - shaderapidx9.dylib: SSE2 AdjustUpdateRange (vec4 constant diffing) and a lockless
 //   128-entry format cache for ComputeVertexDesc.
 // - vphysics.dylib: replace flds + fisttpll in CTraceIVP::SupportMap with cvttss2si.
@@ -167,6 +168,23 @@ static int apply_sprites(struct image *img)
 	return 1;
 }
 
+// In a normal match the game waits for OpenGL's own thread, which waits here.
+extern int valve32_fast_present __attribute__((weak_import));
+static int apply_present(struct image *img)
+{
+	(void)img;
+	if (!&valve32_fast_present) return 0;
+	valve32_fast_present = 1;
+	return 1;
+}
+
+const struct guest_patch patch_css2017_present = {
+	.library = "libtogl.dylib",
+	.sha256 = "c068ca83900f363d9ab6ff7d3da6e1fa1595931e47638e5ab20919b1f2d78c35",
+	.game = "Counter-Strike: Source (2017 build)",
+	.what = "the window server is not asked about every frame",
+	.apply = apply_present,
+};
 const struct guest_patch patch_css2017_shaderapi = {
 	.library = "shaderapidx9.dylib",
 	.sha256 = "397b0cb5ccec1f4e1f1c3edc3bac78b23f1d72bddb14ef794fec297e8bf47c84",
