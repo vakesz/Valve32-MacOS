@@ -32,7 +32,8 @@ struct DepotDownload: Sendable {
                 switch Self.outcome(in: text, depot: depot) {
                 case .complete?: return folder
                 case .failed(let reason)?:
-                    throw Valve32Error("Steam could not download the older files: \(reason). Does this Steam account own Counter-Strike: Source?")
+                    let hint = app == 240 ? " Does this Steam account own Counter-Strike: Source?" : ""
+                    throw Valve32Error("Steam could not download the files: \(reason).\(hint)")
                 case nil: break
                 }
             }
@@ -48,7 +49,10 @@ struct DepotDownload: Sendable {
     // Depot download failed : <what> (<why>)
     static func outcome(in log: String, depot: GameCatalog.Depot) -> Outcome? {
         for line in log.split(whereSeparator: \.isNewline) {
-            if line.contains("Depot download complete"), line.contains("depot_\(depot.depot)") || line.contains(depot.manifest) { return .complete }
+            if line.contains("Depot download complete"),
+               line.contains("depot_\(depot.depot)") || (!depot.manifest.isEmpty && line.contains(depot.manifest)) {
+                return .complete
+            }
             if let found = line.range(of: "Depot download failed") {
                 return .failed(line[found.upperBound...].trimmingCharacters(in: CharacterSet(charactersIn: " :.")))
             }

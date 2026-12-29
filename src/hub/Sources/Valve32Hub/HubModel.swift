@@ -16,6 +16,7 @@ final class HubModel {
 
     private(set) var games: [Game] = []
     private(set) var states: [String: GameState] = [:]
+    private(set) var goldSrcFilesMissing: Set<String> = []
     private(set) var steamStatus = Steam.Status.ready
     private(set) var activities: [String: Activity] = [:]
     /// Games that ended with a fault, until they are started again.
@@ -73,9 +74,21 @@ final class HubModel {
     func refresh() { Task { await reload() } }
 
     private func reload() async {
-        let library = GameLibrary(steam: steam), games = games
-        let found = await Task.detached { Dictionary(uniqueKeysWithValues: games.map { ($0.id, library.state(of: $0)) }) }.value
+        let library = GameLibrary(steam: steam), games = games, catalog = catalog
+        let (found, missing) = await Task.detached { () -> ([String: GameState], Set<String>) in
+            let states = Dictionary(uniqueKeysWithValues: games.map { ($0.id, library.state(of: $0)) })
+            var missing = Set<String>()
+            if let catalog {
+                for game in games where game.engine == .goldsrc && game.online && states[game.id] == .ready {
+                    if let folder = library.folder(of: game), !OlderFiles.hasGoldSrcFiles(in: folder, catalog: catalog) {
+                        missing.insert(game.id)
+                    }
+                }
+            }
+            return (states, missing)
+        }.value
         if found != states { states = found }
+        if missing != goldSrcFilesMissing { goldSrcFilesMissing = missing }
         let status = SteamApp.status(steam)
         if status != steamStatus { steamStatus = status }
         let isElsewhere = processes.isEmpty && RunningGame.isThere
@@ -130,12 +143,17 @@ final class HubModel {
         activities[game.id] = nil
         tasks[game.id] = nil
         await reload()
-        // Steam makes its icons at the end of the download.
-        Task.detached {
+        // Steam makes its icons at the end of the download. For GoldSrc games, also fetch the
+        // unmodified Windows/Linux server-check files once Steam finishes installing.
+        Task.detached { [weak self] in
             while let manifest = steam.manifest(of: appID), !manifest.isInstalled { try? await Task.sleep(for: .seconds(2)) }
+            let installed = steam.manifest(of: appID)?.isInstalled == true
             for _ in 0..<5 {
                 icons.remove(appID, except: old)
                 try? await Task.sleep(for: .seconds(2))
+            }
+            if installed, game.engine == .goldsrc {
+                await self?.installGoldSrcFiles(game)
             }
         }
     }
@@ -159,6 +177,30 @@ final class HubModel {
         tasks[game.id] = Task {
             do {
                 try await files.setUp(game) { step in
+                    Task { @MainActor in
+                        if case .settingUp = self.activities[game.id] { self.activities[game.id] = .settingUp(step) }
+                    }
+                }
+            } catch is CancellationError {
+            } catch {
+                message = error.localizedDescription
+            }
+            activities[game.id] = nil
+            tasks[game.id] = nil
+            await reload()
+        }
+    }
+
+    func needsGoldSrcFiles(_ game: Game) -> Bool { goldSrcFilesMissing.contains(game.id) }
+
+    func installGoldSrcFiles(_ game: Game) {
+        guard let paths, let catalog, activities[game.id] == nil else { return }
+        if let folder = folder(of: game), OlderFiles.hasGoldSrcFiles(in: folder, catalog: catalog) { return }
+        activities[game.id] = .settingUp(nil)
+        let files = OlderFiles(steam: steam, catalog: catalog, paths: paths, isSteamRunning: { SteamApp.isRunning })
+        tasks[game.id] = Task {
+            do {
+                try await files.installGoldSrcFiles(for: game) { step in
                     Task { @MainActor in
                         if case .settingUp = self.activities[game.id] { self.activities[game.id] = .settingUp(step) }
                     }

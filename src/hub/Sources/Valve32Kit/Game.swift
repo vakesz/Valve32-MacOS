@@ -42,8 +42,21 @@ public struct GameCatalog: Codable, Sendable {
         public let programs: Depot
         public let data: Depot
     }
+    /// Unmodified Windows/Linux GoldSrc files that community anti-cheat plugins check for.
+    public struct GoldSrcDepot: Codable, Equatable, Sendable {
+        public let depot: Int
+        public let manifest: String
+        public let bytes: Int64
+        public let files: [String]
+        var asDepot: Depot { Depot(depot: depot, manifest: manifest, bytes: bytes) }
+    }
+    public struct GoldSrcFiles: Codable, Sendable {
+        public let appID: Int
+        public let depots: [GoldSrcDepot]
+    }
 
     public let olderFiles: OlderFiles
+    public let goldsrcFiles: GoldSrcFiles
     /// Console settings, such as `rate 100000`, for games that are played online.
     public let network: [String: [String]]
     public let games: [Game]

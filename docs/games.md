@@ -97,6 +97,12 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
   all-bot servers) and supplements Steam's saturated list for Counter-Strike 1.6 with verified
   servers from Tsarvar (including Hungary, KZ, Bhop, Surf, HnS, Mix and nearby EU regions).
   `VALVE32_RAW_SERVERS=1` turns this off.
+- **Server-check files** (`src/hub/Sources/Valve32Kit/OlderFiles.swift`): some community servers
+  use ReChecker rules that kick clients missing Windows or Linux Half-Life files (`hl.exe`,
+  `hl.sh`, `valve/cl_dlls/particleman.dll`, `valve/cl_dlls/particleman.so`), which Steam omits
+  from its Mac depot. When installing a GoldSrc game (or via **Get Files** for an existing
+  install), the hub fetches those unmodified files from Steam's Half-Life depots (app 70,
+  depots 2 and 8) and removes the downloaded depots afterwards.
 - **Folders as files** (`t_fopen` in `src/engine/libc.c`): macOS opens a folder like a file.
   Day of Defeat asks for one when a demo starts and stopped with "bad path name", so
   here the folder counts as missing.

@@ -12,6 +12,29 @@
       "bytes": 4750000000
     }
   },
+  "goldsrcFiles": {
+    "appID": 70,
+    "depots": [
+      {
+        "depot": 2,
+        "manifest": "",
+        "bytes": 50000000,
+        "files": [
+          "hl.exe",
+          "valve/cl_dlls/particleman.dll"
+        ]
+      },
+      {
+        "depot": 8,
+        "manifest": "",
+        "bytes": 129000000,
+        "files": [
+          "hl.sh",
+          "valve/cl_dlls/particleman.so"
+        ]
+      }
+    ]
+  },
   "network": {
     "goldsrc-counter-strike": [
       "rate 100000",

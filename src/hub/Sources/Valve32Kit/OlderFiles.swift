@@ -171,6 +171,52 @@ public struct OlderFiles: Sendable {
         return (try? JSONDecoder().decode(Answer.self, from: answer))?.response.required_version.map(String.init)
     }
 
+    // MARK: GoldSrc server-check files
+
+    /// Which Windows/Linux Half-Life depots still have files missing from `folder`.
+    public static func missingGoldSrcFiles(in folder: URL, catalog: GameCatalog) -> [GameCatalog.GoldSrcDepot] {
+        let files = FileManager.default
+        return catalog.goldsrcFiles.depots.filter { depot in
+            depot.files.contains { !files.fileExists(atPath: folder.appending(path: $0).path) }
+        }
+    }
+
+    public static func hasGoldSrcFiles(in folder: URL, catalog: GameCatalog) -> Bool {
+        missingGoldSrcFiles(in: folder, catalog: catalog).isEmpty
+    }
+
+    /// Downloads the unmodified Windows/Linux Half-Life files (`hl.exe`, `hl.sh`, `particleman.dll`,
+    /// `particleman.so`) that community servers' ReChecker plugins expect, and copies them into `Half-Life`.
+    public func installGoldSrcFiles(for game: Game, progress: @escaping @Sendable (Step) -> Void) async throws {
+        guard let folder = GameLibrary(steam: steam).folder(of: game) else { throw Valve32Error("\(game.name) is not installed.") }
+        let needed = Self.missingGoldSrcFiles(in: folder, catalog: catalog)
+        guard !needed.isEmpty else { return }
+        guard isSteamRunning() else { throw Valve32Error("Start Steam and sign in first.") }
+        let appID = catalog.goldsrcFiles.appID
+        for (index, depot) in needed.enumerated() {
+            progress(.downloading(index + 1, of: needed.count, 0))
+            let download = DepotDownload(steam: steam, app: appID, depot: depot.asDepot, isSteamRunning: isSteamRunning)
+            let downloaded = try await download.run { progress(.downloading(index + 1, of: needed.count, $0)) }
+            progress(.installing)
+            try Self.placeGoldSrcFiles(from: downloaded, files: depot.files, into: folder)
+            steam.removeDepot(app: appID, depot: depot.depot)
+        }
+    }
+
+    static func placeGoldSrcFiles(from depotFolder: URL, files names: [String], into gameFolder: URL) throws {
+        let fm = FileManager.default
+        for name in names {
+            let source = depotFolder.appending(path: name)
+            guard fm.fileExists(atPath: source.path) else {
+                throw Valve32Error("Steam's depot did not include \(name).")
+            }
+            let target = gameFolder.appending(path: name)
+            try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? fm.removeItem(at: target)
+            try fm.copyItem(at: source, to: target)
+        }
+    }
+
     // MARK: Downloads
 
     private func download(_ depots: [GameCatalog.Depot], progress: @escaping @Sendable (Step) -> Void) async throws -> [URL] {

@@ -108,12 +108,43 @@ struct OlderFilesTests {
         #expect(!box.has(content))
     }
 
+    @Test func placesGoldSrcServerCheckFiles() throws {
+        let catalog = try realCatalog()
+        let gameFolder = box.url.appending(path: "Half-Life")
+        try box.write("mac", to: "Half-Life/valve/cl_dlls/particleman.dylib")
+        #expect(!OlderFiles.hasGoldSrcFiles(in: gameFolder, catalog: catalog))
+        #expect(OlderFiles.missingGoldSrcFiles(in: gameFolder, catalog: catalog).count == 2)
+
+        try box.write("exe", to: "depot2/hl.exe")
+        try box.write("dll", to: "depot2/valve/cl_dlls/particleman.dll")
+        try box.write("extra", to: "depot2/unused.dll")
+        try OlderFiles.placeGoldSrcFiles(from: box.url.appending(path: "depot2"),
+                                         files: catalog.goldsrcFiles.depots[0].files, into: gameFolder)
+        #expect(try box.read("Half-Life/hl.exe") == "exe")
+        #expect(try box.read("Half-Life/valve/cl_dlls/particleman.dll") == "dll")
+        #expect(!box.has("Half-Life/unused.dll"))
+        #expect(OlderFiles.missingGoldSrcFiles(in: gameFolder, catalog: catalog).count == 1)
+
+        try box.write("sh", to: "depot8/hl.sh")
+        try box.write("so", to: "depot8/valve/cl_dlls/particleman.so")
+        try OlderFiles.placeGoldSrcFiles(from: box.url.appending(path: "depot8"),
+                                         files: catalog.goldsrcFiles.depots[1].files, into: gameFolder)
+        #expect(try box.read("Half-Life/hl.sh") == "sh")
+        #expect(try box.read("Half-Life/valve/cl_dlls/particleman.so") == "so")
+        #expect(try box.read("Half-Life/valve/cl_dlls/particleman.dylib") == "mac")
+        #expect(OlderFiles.hasGoldSrcFiles(in: gameFolder, catalog: catalog))
+    }
+
     @Test func readsHowADepotDownloadEnds() throws {
         let depot = try realCatalog().olderFiles.data
         let done = "[2026-12-27 10:00:00] Depot download complete : \"/x/app_240/depot_241\" (manifest 6310444888016651523) \n"
         #expect(DepotDownload.outcome(in: "Depot download complete : \"/x/depot_232332\" (manifest 1)", depot: depot) == nil)
         #expect(DepotDownload.outcome(in: "a\n" + done, depot: depot) == .complete)
         #expect(DepotDownload.outcome(in: "Depot download failed : Manifest not available (Access Denied) ", depot: depot) == .failed("Manifest not available (Access Denied)"))
+        let latest = GameCatalog.Depot(depot: 2, manifest: "", bytes: 50_000_000)
+        let latestDone = "[2026-12-29 15:16:07] Depot download complete : \"/x/app_70/depot_2\" (manifest 724247850320422500) \n"
+        #expect(DepotDownload.outcome(in: "Depot download complete : \"/x/app_70/depot_8\" (manifest 1)", depot: latest) == nil)
+        #expect(DepotDownload.outcome(in: latestDone, depot: latest) == .complete)
     }
 }
 

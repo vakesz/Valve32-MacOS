@@ -175,9 +175,10 @@ extension HubModel {
         case .waitingForSteam: return "Waiting for Steam…"
         case .askingSteam: return "Asking Steam for the game…"
         case .settingUp(.downloading(let number, let count, let part)):
-            return "Downloading older files\(count > 1 ? " (\(number) of \(count))" : ""), \(part.formatted(.percent.precision(.fractionLength(0))))"
+            let label = game.engine == .goldsrc ? "Downloading server check files" : "Downloading older files"
+            return "\(label)\(count > 1 ? " (\(number) of \(count))" : ""), \(part.formatted(.percent.precision(.fractionLength(0))))"
         case .settingUp(.installing): return "Putting the files in place…"
-        case .settingUp(nil): return "Asking Steam for the older files…"
+        case .settingUp(nil): return game.engine == .goldsrc ? "Asking Steam for the server check files…" : "Asking Steam for the older files…"
         case nil: break
         }
         func percent(_ part: Double?) -> String { part.map { ", \($0.formatted(.percent.precision(.fractionLength(0))))" } ?? "" }

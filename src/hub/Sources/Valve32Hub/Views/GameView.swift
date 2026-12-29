@@ -137,6 +137,10 @@ struct GameMenu: View {
         if game.setup == .olderShaders, isReady {
             Button("Install Older Shaders Again") { model.setUp(game) }.disabled(model.activities[game.id] != nil)
         }
+        if model.needsGoldSrcFiles(game) {
+            Button("Get Server Check Files") { model.installGoldSrcFiles(game) }
+                .disabled(model.activities[game.id] != nil || model.steamStatus != .ready)
+        }
         Button("Uninstall…") { model.gameToUninstall = game }.disabled(!model.isInSteam(game) || model.activities[game.id] != nil)
     }
 }
@@ -164,6 +168,12 @@ private struct Notices: View {
         }
         if model.states[game.id] == .needsSetup {
             Notice(symbol: "info.circle.fill", color: .blue, text: setupText) { EmptyView() }
+        }
+        if model.needsGoldSrcFiles(game), model.activities[game.id] == nil {
+            Notice(symbol: "info.circle.fill", color: .blue,
+                   text: "Some community servers check for unmodified Windows and Linux Half-Life files (particleman.dll, hl.exe, hl.sh) that Steam leaves out on Mac. Valve32 can fetch them from Steam (about 58 MB).") {
+                Button("Get Files") { model.installGoldSrcFiles(game) }.disabled(model.steamStatus != .ready)
+            }
         }
     }
 

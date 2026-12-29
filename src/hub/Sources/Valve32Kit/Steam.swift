@@ -100,7 +100,11 @@ public struct Steam: Sendable {
     public func uninstall(_ appID: Int) throws { try command("app_uninstall", "\(appID)") }
 
     func downloadDepot(app: Int, _ depot: GameCatalog.Depot) throws {
-        try command("download_depot", "\(app)", "\(depot.depot)", depot.manifest)
+        if depot.manifest.isEmpty {
+            try command("download_depot", "\(app)", "\(depot.depot)")
+        } else {
+            try command("download_depot", "\(app)", "\(depot.depot)", depot.manifest)
+        }
     }
 
     /// Hands a command of Steam's console to the Steam that is running. The link at the end does nothing
