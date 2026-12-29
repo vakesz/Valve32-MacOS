@@ -50,6 +50,12 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
   once instead of for every pixel, files are checked with the CRC-32 of macOS, and
   Steam is asked once in ten seconds, not for every model, whether the player owns
   Condition Zero.
+- **Memory** (`src/patches/goldsrc_memory.c`): the engine takes 40 MB for models and
+  sounds, less than a level of Counter-Strike has, and read what did not fit again in
+  the middle of a fight. It gets 512 MB of address space.
+- **Text pages** (`src/patches/goldsrc_text_pages.c`): a new letter goes into any
+  texture with room for it, not only the newest, and `src/engine/gl_upload.c` makes
+  empty ones along with the level.
 - **Texture names** (`src/engine/gl_upload.c`): asking the driver for a name makes it
   finish its work first, so names are asked for 2048 at a time.
 - **Models** (`src/patches/goldsrc_lambert.c`): meshes are lit and drawn from a

@@ -233,6 +233,9 @@ int main(int argc, char **argv)
 	int i = 1;
 	quiet = getenv("VALVE32_QUIET") != NULL;
 	muted = quiet || getenv("VALVE32_MUTE");
+	// SDL looks for game controllers every three seconds and waits 1 ms for an answer.
+	// It never gets one: see the HID manager in apple2.m
+	setenv("SDL_JOYSTICK_HIDAPI", "0", 0);
 	char *tier0 = NULL, *deps = NULL, *selftest = NULL;
 	int selftest_gl = 0;
 	for (; i < argc && argv[i][0] == '-'; i++) {

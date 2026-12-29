@@ -94,6 +94,7 @@ int gl_batch_queue_upload(const uint32_t *args);		// glTexSubImage2D goes into t
 void gl_batch_texture_changed(void);			// the texture now bound, by such a call outside the queue
 void gl_upload_buffer(const void *data, uint32_t size);
 void gl_upload_names_freed(void);
+void gl_upload_page(int begins);
 int gl_upload_plain(void);
 void gl_batch_after(const struct hfn *h, const uint32_t *args, uint32_t result);
 

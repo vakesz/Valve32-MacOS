@@ -17,7 +17,7 @@ TRAMP = $(ENGINE)/tramp.s
 RUN = arch -x86_64
 
 # Not one bit may differ from the game's code, unless the test's head says otherwise.
-AGAINST_GAME = goldsrc-copies goldsrc-exact goldsrc-hulls goldsrc-light goldsrc-loading goldsrc-water goldsrc-weapons goldsrc-x87-exact
+AGAINST_GAME = goldsrc-copies goldsrc-exact goldsrc-hulls goldsrc-light goldsrc-loading goldsrc-text-pages goldsrc-water goldsrc-weapons goldsrc-x87-exact
 TESTS = bone-math studio-mesh x87-exact char-width $(AGAINST_GAME) goldsrc-particles goldsrc-avatar x87sse x87-render x87-any
 
 all: $(TESTS)

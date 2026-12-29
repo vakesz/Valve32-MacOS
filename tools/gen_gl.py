@@ -27,7 +27,7 @@ SPECIAL = {'glMapBuffer', 'glMapBufferARB', 'glUnmapBuffer', 'glUnmapBufferARB',
            'glGenQueries', 'glGenQueriesARB', 'glBeginQuery', 'glBeginQueryARB', 'glEndQuery', 'glEndQueryARB',
            'glDeleteQueries', 'glDeleteQueriesARB', 'glGetQueryObjectiv', 'glGetQueryObjectivARB',
            'glGetQueryObjectuiv', 'glGetQueryObjectuivARB',
-           'glTexSubImage2D', 'glGenTextures', 'glPixelStorei', 'glPixelStoref', 'glPopClientAttrib',
+           'glTexImage2D', 'glTexSubImage2D', 'glGenTextures', 'glPixelStorei', 'glPixelStoref', 'glPopClientAttrib',
            'glBindBuffer', 'glBindBufferARB', 'glBufferData', 'glBufferDataARB', 'glBufferParameteriAPPLE',
            'glBindVertexArrayAPPLE',
            'glCompileShaderARB', 'glAttachObjectARB', 'glDeleteObjectARB', 'glGetObjectParameterivARB'}

@@ -10,6 +10,7 @@
 #include <OpenGL/gl.h>
 #include <OpenGL/glext.h>
 #include <pthread.h>
+#include <stdlib.h>
 #include <string.h>
 
 enum { BUFFERS = 64, MAX_BYTES = 256 * 1024 };
@@ -83,6 +84,42 @@ static void t_glBindBuffer(uint32_t *args, struct hres *r) { (void)r; if (A(0) =
 // the names are asked for in advance. The engine takes every name it uses from here. It
 // frees textures only between two levels: a good moment to replace the names it has used.
 static int names_freed;
+
+// The same goes for the memory of a texture. The engine draws text from pages of 256 x 256
+// and makes another when a new letter finds no room, 1 to 2 ms in the middle of a fight. So
+// empty ones are made along with the names (src/patches/goldsrc_text_pages.c).
+enum { PAGES = 16, PAGE = 256 };
+static GLuint pages[PAGES];
+static int pages_left, page_wanted, page_given;
+static void make_pages(CGLContextObj context)
+{
+	static CGLContextObj owner;
+	if (owner != context) owner = context, pages_left = 0;
+	if (pages_left == PAGES || !gl_upload_plain()) return;
+	GLint bound_texture;
+	void *empty = calloc(PAGE * PAGE, 4);
+	glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound_texture);
+	glGenTextures(PAGES - pages_left, pages + pages_left);
+	for (; pages_left < PAGES; pages_left++) {
+		glBindTexture(GL_TEXTURE_2D, pages[pages_left]);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST), glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE), glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, PAGE, PAGE, 0, GL_RGBA, GL_UNSIGNED_BYTE, empty);
+	}
+	glBindTexture(GL_TEXTURE_2D, (GLuint)bound_texture);
+	free(empty);
+}
+// The engine makes a page of text between these two calls
+void gl_upload_page(int begins) { page_wanted = begins, page_given = 0; }
+static void t_glTexImage2D(uint32_t *args, struct hres *r)
+{
+	(void)r;
+	if (page_given && A(0) == GL_TEXTURE_2D && !A(1) && A(2) == GL_RGBA8 && A(3) == PAGE && A(4) == PAGE && !A(5) && A(6) == GL_RGBA && A(7) == GL_UNSIGNED_BYTE) {
+		page_given = 0;		// it is as empty as the one the engine sends
+		return;
+	}
+	glTexImage2D(A(0), (GLint)A(1), (GLint)A(2), (GLsizei)A(3), (GLsizei)A(4), (GLint)A(5), A(6), A(7), A(8) ? G2H(A(8)) : NULL);
+}
 void gl_upload_names_freed(void) { names_freed = 1; }
 static void t_glGenTextures(uint32_t *args, struct hres *r)
 {
@@ -99,13 +136,18 @@ static void t_glGenTextures(uint32_t *args, struct hres *r)
 		owner = CGLRetainContext(context);
 		used = NAMES;
 	}
-	if (used + count > NAMES || names_freed) glGenTextures(used, names), used = names_freed = 0;
+	if (used + count > NAMES || names_freed) glGenTextures(used, names), make_pages(context), used = names_freed = 0;
+	if (page_wanted && count == 1 && pages_left) {
+		*(uint32_t *)G2H(A(1)) = pages[--pages_left];
+		page_given = 1;
+		return;
+	}
 	memcpy(G2H(A(1)), names + used, (size_t)count * sizeof names[0]);
 	used += count;
 }
 
 static struct hfn uploads[] = {
-	R("_glGenTextures", t_glGenTextures),
+	R("_glGenTextures", t_glGenTextures), R("_glTexImage2D", t_glTexImage2D),
 	R("_glTexSubImage2D", t_glTexSubImage2D), R("_glTexSubImage2DEXT", t_glTexSubImage2D),
 	R("_glPixelStorei", t_glPixelStorei), R("_glPixelStoref", t_glPixelStoref),
 	R("_glPopClientAttrib", t_glPopClientAttrib),
