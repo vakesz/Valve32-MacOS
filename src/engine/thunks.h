@@ -48,6 +48,8 @@ void thunks_pthread_init(void);
 void thunks_cxx_init(void);
 void thunks_libc2_init(void);
 void thunks_objc_init(void);
+void objc_mouse_associated(int on);
+void objc_mouse_warped(void);
 void thunks_apple_init(void);
 void thunks_gl_init(void);
 void thunks_libc3_init(void);

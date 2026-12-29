@@ -102,7 +102,9 @@ static CFStringRef w_CGDisplayModeCopyPixelEncoding(CGDisplayModeRef m)
 }
 static void t_CGDisplayMoveCursorToPoint(uint32_t *args, struct hres *r)
 {
-	RET(CGDisplayMoveCursorToPoint(A(0), CGPointMake(F32(A(1)), F32(A(2)))));
+	int rc = CGDisplayMoveCursorToPoint(A(0), CGPointMake(F32(A(1)), F32(A(2))));
+	if (rc == 0) objc_mouse_warped();
+	RET(rc);
 }
 static void t_CGDisplayScreenSize(uint32_t *args, struct hres *r)
 {

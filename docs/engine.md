@@ -108,8 +108,9 @@ What it does for single games is in [games.md](games.md).
 
 - The SDL in Source games hides the pointer with a cursor rectangle holding a
   see-through cursor. That does not last when the game keeps moving the pointer
-  to the middle of its window, so Valve32 hides the pointer itself while it is over
-  such a view.
+  to the middle of its window, so Valve32 hides the pointer itself while the view
+  is active and either holds the pointer (fullscreen, relative mouse mode, or
+  recent cursor warps) or has it inside, re-hiding it if macOS reveals it again.
 - SDL updates its OpenGL context on the thread that draws after the window has
   changed, and AppKit stops a program that does so off the main thread. Valve32
   hands that update to the main thread and waits for it, 50 ms at most, because

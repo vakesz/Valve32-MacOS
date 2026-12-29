@@ -18,6 +18,7 @@
 #include <pthread.h>
 #include <sys/mman.h>
 #include <ctype.h>
+#include <time.h>
 #include "thunks.h"
 
 @interface NSInvocation (Private)
@@ -597,17 +598,51 @@ static void update_context(NSOpenGLContext *context)
 // An SDL game hides the pointer with a cursor rectangle that holds a see-through
 // cursor. When the game also puts the pointer back to the middle of the window at
 // every move, the arrow returns although nobody set it. So the pointer is really
-// hidden while it is over such a view.
+// hidden while the view is active and either holds the pointer (fullscreen,
+// dissociated relative mode, or recent warps) or has the pointer inside it.
 static NSView *clear_view;		// the SDLView whose cursor is see-through
+static int relative_mouse;		// CGAssociateMouseAndMouseCursorPosition(false)
+static uint64_t last_warp_ns;		// last CGWarpMouseCursorPosition / CGDisplayMoveCursorToPoint
 static void follow_pointer(void)
 {
 	static BOOL hidden;
 	NSWindow *w = clear_view.window;
-	BOOL want = !quiet && w.isKeyWindow && NSApp.active &&
-	            NSPointInRect([clear_view convertPoint:w.mouseLocationOutsideOfEventStream fromView:nil], clear_view.bounds);
-	if (want == hidden) return;
+	BOOL active = !quiet && clear_view && w.isKeyWindow && NSApp.active;
+	BOOL full = w && (((w.styleMask & NSWindowStyleMaskFullScreen) != 0) ||
+			  (!(w.styleMask & NSWindowStyleMaskTitled) && w.screen &&
+			   w.frame.size.width >= w.screen.visibleFrame.size.width - 1 &&
+			   w.frame.size.height >= w.screen.visibleFrame.size.height - 1));
+	uint64_t warp = __atomic_load_n(&last_warp_ns, __ATOMIC_RELAXED);
+	BOOL warped = warp && (clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - warp) < 250000000ULL;
+	BOOL captured = __atomic_load_n(&relative_mouse, __ATOMIC_RELAXED) || full || warped;
+	BOOL in_rect = active && !captured &&
+		       NSPointInRect([clear_view convertPoint:w.mouseLocationOutsideOfEventStream fromView:nil], clear_view.bounds);
+	BOOL want = active && (captured || in_rect);
+	if (want == hidden) {
+		if (want) {
+			OLD_CALLS_BEGIN
+			BOOL vis = CGCursorIsVisible();
+			OLD_CALLS_END
+			if (vis) {
+				[NSCursor unhide];
+				[NSCursor hide];
+			}
+		}
+		return;
+	}
 	hidden = want;
 	if (want) [NSCursor hide]; else [NSCursor unhide];
+}
+void objc_mouse_associated(int on)
+{
+	int rel = !on;
+	if (__atomic_exchange_n(&relative_mouse, rel, __ATOMIC_RELAXED) == rel) return;
+	if (pthread_main_np()) follow_pointer();
+	else dispatch_async(dispatch_get_main_queue(), ^{ follow_pointer(); });
+}
+void objc_mouse_warped(void)
+{
+	__atomic_store_n(&last_warp_ns, clock_gettime_nsec_np(CLOCK_UPTIME_RAW), __ATOMIC_RELAXED);
 }
 static BOOL see_through(NSCursor *c)
 {
@@ -667,8 +702,10 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 			rect_there.view = target, rect_there.cursor = cursor, memcpy(rect_there.at, ga, 16);
 		}
 		if (selname[0] == 'p' && !strcmp(selname, "performSelectorOnMainThread:withObject:waitUntilDone:") &&
-		    ga[0] && !strcmp(G2H(ga[0]), "invalidateCursorRectsForView:") && same_cursor_rect(objc_unwrap(ga[1])))
+		    ga[0] && !strcmp(G2H(ga[0]), "invalidateCursorRectsForView:") && same_cursor_rect(objc_unwrap(ga[1]))) {
+			if (clear_view) follow_pointer();
 			return;
+		}
 		if (selname[0] == 'n' && target == NSApp && !strcmp(selname, "nextEventMatchingMask:untilDate:inMode:dequeue:")) {
 			NSEvent *e = [NSApp nextEventMatchingMask:ga[0] untilDate:objc_unwrap(ga[1]) inMode:objc_unwrap(ga[2]) dequeue:(ga[3] & 0xff) != 0];
 			if (clear_view && e) follow_pointer();
