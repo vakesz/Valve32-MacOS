@@ -111,6 +111,9 @@ What it does for single games is in [games.md](games.md).
   to the middle of its window, so Valve32 hides the pointer itself while the view
   is active and either holds the pointer (fullscreen, relative mouse mode, or
   recent cursor warps) or has it inside, re-hiding it if macOS reveals it again.
+- When Half-Life first enters fullscreen, macOS can hand focus to Finder as
+  the animation finishes. Valve32 activates the game once if that happens and
+  its fullscreen window is still visible on the active Space. Quiet runs skip this.
 - SDL updates its OpenGL context on the thread that draws after the window has
   changed, and AppKit stops a program that does so off the main thread. Valve32
   hands that update to the main thread and waits for it, 50 ms at most, because

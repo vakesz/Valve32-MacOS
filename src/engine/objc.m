@@ -2026,6 +2026,29 @@ static void no_sheet(id self, SEL _cmd, NSWindow *window, void (^done)(NSModalRe
 }
 static void stay_behind(id self, SEL _cmd, NSUInteger how) { (void)self; (void)_cmd; (void)how; }
 static BOOL stay_behind_too(id self, SEL _cmd, NSUInteger how) { (void)self; (void)_cmd; (void)how; return YES; }
+
+// When Half-Life starts in its own Space, WindowServer can give Finder
+// the menu bar and focus at the end of the animation. Finish activating
+// the first fullscreen window only if the game still owns the screen.
+static void focus_fullscreen_start(void)
+{
+	NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+	__block id observer;
+	observer = [center addObserverForName:NSWindowDidEnterFullScreenNotification object:nil queue:nil
+		usingBlock:^(NSNotification *note) {
+			[center removeObserver:observer];
+			NSWindow *window = note.object;
+			dispatch_async(dispatch_get_main_queue(), ^{
+				if (![window isVisible] || ![window isOnActiveSpace] || NSApp.hidden ||
+				    !(window.styleMask & NSWindowStyleMaskFullScreen)) return;
+				NSRunningApplication *front = NSWorkspace.sharedWorkspace.frontmostApplication;
+				if (![front.bundleIdentifier isEqualToString:@"com.apple.finder"]) return;
+				[NSApp activateIgnoringOtherApps:YES];
+				[window makeKeyAndOrderFront:nil];
+			});
+		}];
+}
+
 void valve32_early_app(void)
 {
 	if (quiet) {
@@ -2048,6 +2071,7 @@ void valve32_early_app(void)
 	}
 	if (!c || ![c isSubclassOfClass:[NSApplication class]]) c = [NSApplication class];
 	[c sharedApplication];
+	if (!quiet && playing_goldsrc == HALF_LIFE) focus_fullscreen_start();
 	[NSApp setActivationPolicy:quiet ? NSApplicationActivationPolicyAccessory : NSApplicationActivationPolicyRegular];
 	if (quiet) [[[NSProcessInfo processInfo] beginActivityWithOptions:NSActivityUserInitiated | NSActivityLatencyCritical reason:@"test run"] retain];
 	else [NSApp activateIgnoringOtherApps:YES];
