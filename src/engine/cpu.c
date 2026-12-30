@@ -1,6 +1,7 @@
 // CPU glue: the 32-bit code selector, the low trampoline page, import stubs,
 // guest stacks per thread, and calls in both directions.
 #include "valve32.h"
+#include "thunks.h"
 #include <string.h>
 #include <stdarg.h>
 #include <pthread.h>
@@ -59,6 +60,7 @@ static void map_stack(g32 base, g32 size, g32 words)
 static void free_stack(void *base)
 {
 	g32 cache = 0;
+	gl_source_batch_stack_freed((g32)(uintptr_t)base);
 	pthread_mutex_lock(&words_lock);
 	for (struct words **p = &all_words; *p; p = &(*p)->next) {
 		struct words *w = *p;

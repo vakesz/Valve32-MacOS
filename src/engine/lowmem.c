@@ -398,7 +398,7 @@ static struct bin *thread_bins(void)
 	if (!*cache) {
 		const g32 bins = gcalloc(NSMALL + 1, sizeof(struct bin));
 		if (!bins) die("out of 32-bit memory for the heap of a thread");
-		for (uint32_t c = 1; c <= NSMALL; c++) ((struct bin *)G2H(bins))[c].most = c <= 16 ? 64 : 1024 / c;
+		for (uint32_t c = 1; c <= NSMALL; c++) ((struct bin *)G2H(bins))[c].most = c <= 16 ? 512 : 1024 / c;
 		*cache = bins;
 	}
 	return G2H(*cache);
@@ -409,7 +409,7 @@ g32 gmalloc_refill(uint32_t n)
 	const uint32_t cls = class_of(n);
 	struct bin *b = thread_bins() + cls;
 	os_unfair_lock_lock(&heap_lock);
-	while (b->count < b->most / 4 && freelist[cls]) {
+	while (b->count < b->most / 2 && freelist[cls]) {
 		const g32 p = freelist[cls];
 		freelist[cls] = *(g32 *)G2H(p);
 		*(g32 *)G2H(p) = b->head;
@@ -423,7 +423,7 @@ void gfree_spill(g32 p)
 {
 	if (p && H(p)->magic == MAGIC && H(p)->cls <= NSMALL) {
 		struct bin *b = thread_bins() + H(p)->cls;
-		give_back(b, H(p)->cls, b->most / 2);
+		give_back(b, H(p)->cls, b->most / 4);
 	}
 	gfree(p);
 }

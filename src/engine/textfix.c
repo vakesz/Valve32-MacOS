@@ -8,6 +8,9 @@
 // library whose result is stored right away becomes a jump to a copy of the sum that
 // stores the result from %xmm0 and jumps back behind the store. The store stays, in case
 // something else jumps to it.
+//
+// A call to another library goes to a jump at the library's end (its stub), and that to the
+// function. Here the call goes to the function itself.
 #include "thunks.h"
 #include <math.h>
 #include <string.h>
@@ -21,7 +24,7 @@ static int length(const uint8_t *p)
 	for (;; p++) {
 		if (*p == 0x66) imm = 2;
 		else if (*p != 0xf0 && *p != 0xf2 && *p != 0xf3 && *p != 0x2e && *p != 0x3e && *p != 0x64 && *p != 0x65) break;
-		if (p - s > 4) return 0;
+		if (p - s > 13) return 0;
 	}
 	const uint8_t b = *p++;
 	if (b == 0x0f) {
@@ -68,7 +71,7 @@ static int length(const uint8_t *p)
 }
 
 static const struct { const char *name; int wide, angle; } math[] = {
-	{ "_fminf", 0, 0 }, { "_fmaxf", 0, 0 }, { "_sin", 1, 1 }, { "_cos", 1, 1 }, { "_sinf", 0, 1 }, { "_cosf", 0, 1 }, { "_asin", 1, 0 }, { "_acos", 1, 0 },
+	{ "_fminf", 0, 0 }, { "_fmaxf", 0, 0 }, { "_fmodf", 0, 0 }, { "_sin", 1, 1 }, { "_cos", 1, 1 }, { "_tan", 1, 1 }, { "_sinf", 0, 1 }, { "_cosf", 0, 1 }, { "_asin", 1, 0 }, { "_acos", 1, 0 },
 	{ "_atan2", 1, 0 }, { "_atan2f", 0, 0 }, { "_pow", 1, 0 }, { "_floor", 1, 0 }, { "_ceil", 1, 0 }, { "_floorf", 0, 0 }, { "_ceilf", 0, 0 },
 };
 enum { MATH = sizeof math / sizeof *math };
@@ -76,6 +79,7 @@ static struct { g32 at; int which; } calls[2 * MATH];	// where the library's cod
 static int ncalls;
 static g32 host_math[MATH], guest_math[MATH];
 static uint32_t stored;			// how many were changed
+static g32 stubs_from, stubs_to;	// the library's stubs, none in the GoldSrc games
 
 static int find_math(void)
 {
@@ -93,7 +97,9 @@ static int find_math(void)
 // the library's stubs, each a jump by now
 void text_fix_stubs(g32 stubs, uint32_t size)
 {
-	ncalls = 0;
+	ncalls = 0, stubs_from = stubs_to = 0;
+	if (playing_goldsrc) return;
+	stubs_from = stubs, stubs_to = stubs + size;
 	if (!find_math()) return;
 	for (g32 at = stubs; at + 6 <= stubs + size; at += 6) {
 		const uint8_t *p = G2H(at);
@@ -105,24 +111,82 @@ void text_fix_stubs(g32 stubs, uint32_t size)
 	}
 }
 
-// Which function the call at p goes to, if its result is stored right away; or -1.
-static int stored_math(const uint8_t *p, const uint8_t *end, g32 at)
+// Description of a math call whose x87 result is stored right away (optionally after
+// stack cleanup `addl $imm8, %esp` and/or up to 3 non-aliasing ebp-relative movss/movsd loads).
+struct math_site {
+	int which;
+	uint8_t add_esp;	// nonzero if `83 c4 <add_esp>` immediately follows the call
+	uint8_t loads_off, loads_len;
+	uint8_t store_off, store_len;
+};
+
+static int ebp_disp(const uint8_t *modrm, int32_t *disp)
 {
-	int32_t rel;
-	if (*p != 0xe8 || end - p < 14 || (p[5] != 0xd9 && p[5] != 0xdd) || (p[6] >> 3 & 7) != 3 || p[6] >> 6 == 3) return -1;
-	memcpy(&rel, p + 1, 4);
-	for (int i = 0; i < ncalls; i++) if (at + 5 + (g32)rel == calls[i].at) return calls[i].which;
-	return -1;
+	uint8_t mod = *modrm >> 6, rm = *modrm & 7;
+	if (rm != 5) return 0;
+	if (mod == 1) { *disp = (int8_t)modrm[1]; return 1; }
+	if (mod == 2) { memcpy(disp, modrm + 1, 4); return 1; }
+	return 0;
 }
 
-static void store_directly(uint8_t *p, g32 at, int which)
+static int stored_math(const uint8_t *p, const uint8_t *end, g32 at, struct math_site *out)
 {
-	enum { ROOM = 96, PAGE = 8192 };
+	int32_t rel;
+	if (*p != 0xe8 || end - p < 7) return -1;
+	memcpy(&rel, p + 1, 4);
+	int which = -1;
+	for (int i = 0; i < ncalls; i++) if (at + 5 + (g32)rel == calls[i].at) { which = calls[i].which; break; }
+	if (which < 0) return -1;
+
+	const uint8_t *q = p + 5;
+	uint8_t add_esp = 0;
+	if (end - q >= 5 && q[0] == 0x83 && q[1] == 0xc4 && q[2] != 0) {
+		add_esp = q[2];
+		q += 3;
+	}
+	const uint8_t *loads = q;
+	int32_t load_disps[3];
+	int32_t load_sizes[3];
+	int nloads = 0;
+	while (nloads < 3 && end - q >= 6 && (q[0] == 0xf3 || q[0] == 0xf2) && q[1] == 0x0f && q[2] == 0x10) {
+		int32_t d = 0;
+		if (!ebp_disp(q + 3, &d)) break;
+		int l = length(q);
+		if (!l || l > 8) break;
+		load_disps[nloads] = d;
+		load_sizes[nloads++] = q[0] == 0xf2 ? 8 : 4;
+		q += l;
+	}
+	if (end - q < 2 || (q[0] != 0xd9 && q[0] != 0xdd) || (q[1] >> 3 & 7) != 3 || q[1] >> 6 == 3) return -1;
+	int slen = length(q);
+	if (!slen || end - q < slen) return -1;
+	if (nloads) {
+		int32_t sd = 0, ssz = q[0] == 0xdd ? 8 : 4;
+		if (!ebp_disp(q + 1, &sd)) return -1;
+		for (int i = 0; i < nloads; i++)
+			if (load_disps[i] < sd + ssz && sd < load_disps[i] + load_sizes[i]) return -1;
+	}
+	if (out) {
+		out->which = which;
+		out->add_esp = add_esp;
+		out->loads_off = (uint8_t)(loads - p);
+		out->loads_len = (uint8_t)(q - loads);
+		out->store_off = (uint8_t)(q - p);
+		out->store_len = (uint8_t)slen;
+	}
+	return which;
+}
+
+static void store_directly(uint8_t *p, g32 at, const struct math_site *s)
+{
+	enum { ROOM = 128, PAGE = 8192 };
 	static g32 page, used;
 	if (!page || used + ROOM > PAGE) page = low_pages(PAGE, PROT_READ | PROT_WRITE | PROT_EXEC), used = 0;
 	const g32 to = page + used;
-	const int store = length(p + 5), wide = p[5] == 0xdd;
-	const g32 back = at + 5 + (g32)store;
+	const int which = s->which, store = s->store_len;
+	const uint8_t *st = p + s->store_off;
+	const int wide = st[0] == 0xdd;
+	const g32 back = at + s->store_off + (g32)store;
 	uint8_t code[ROOM], *o = code, *slow = NULL;
 #define PUT(...) do { const uint8_t b[] = { __VA_ARGS__ }; memcpy(o, b, sizeof b); o += sizeof b; } while (0)
 #define GO(op, target) do { *o++ = op; const g32 r = (target) - (to + (g32)(o - code) + 4); memcpy(o, &r, 4), o += 4; } while (0)
@@ -143,10 +207,12 @@ static void store_directly(uint8_t *p, g32 at, int which)
 		}
 		GO(0xe8, guest_math[which]);
 	}
+	if (s->add_esp) PUT(0x83, 0xc4, s->add_esp);
 	if (wide && !math[which].wide) PUT(0xf3, 0x0f, 0x5a, 0xc0);	// cvtss2sd %xmm0, %xmm0
 	if (!wide && math[which].wide) PUT(0xf2, 0x0f, 0x5a, 0xc0);	// cvtsd2ss %xmm0, %xmm0
-	PUT((uint8_t)(wide ? 0xf2 : 0xf3), 0x0f, 0x11, (uint8_t)(p[6] & ~0x38));	// movss or movsd %xmm0, (where the x87 store went)
-	memcpy(o, p + 7, (size_t)store - 2), o += store - 2;
+	PUT((uint8_t)(wide ? 0xf2 : 0xf3), 0x0f, 0x11, (uint8_t)(st[1] & ~0x38));	// movss or movsd %xmm0, (where the x87 store went)
+	memcpy(o, st + 2, (size_t)store - 2), o += store - 2;
+	if (s->loads_len) memcpy(o, p + s->loads_off, s->loads_len), o += s->loads_len;
 	GO(0xe9, back);
 	if (slow) {
 		slow[-1] = (uint8_t)(o - slow);
@@ -163,6 +229,18 @@ static void store_directly(uint8_t *p, g32 at, int which)
 	stored++;
 }
 
+// Where the stub leads that the call at p goes to, 0 if it does not go to one
+static g32 behind_stub(const uint8_t *p, g32 at)
+{
+	int32_t rel;
+	if (*p != 0xe8) return 0;
+	memcpy(&rel, p + 1, 4);
+	const g32 stub = at + 5 + (g32)rel;
+	if (stub < stubs_from || stub >= stubs_to || (stub - stubs_from) % 6 || *(uint8_t *)G2H(stub) != 0xe9) return 0;
+	memcpy(&rel, G2H(stub + 1), 4);
+	return stub + 5 + (g32)rel;
+}
+
 // Follows the instructions from the start of the function to the last pair, because the
 // same bytes can also stand inside other instructions (movl $0, -24(%ebp); pop %ebx).
 static uint32_t fix_function(uint8_t *f, uint8_t *end, g32 at)
@@ -172,7 +250,8 @@ static uint32_t fix_function(uint8_t *f, uint8_t *end, g32 at)
 	uint32_t n = 0;
 	for (uint8_t *p = f; p + 6 <= end && (p = memchr(p, 0xe8, (size_t)(end - p - 5))); p++)
 		if (!memcmp(p, call_next, 5) && (p[5] & 0xf8) == 0x58 && p[5] != 0x5c) last = p;
-		else if (ncalls && stored_math(p, end, at + (g32)(p - f)) >= 0) last = p;
+		else if (ncalls && stored_math(p, end, at + (g32)(p - f), NULL) >= 0) last = p;
+		else if (behind_stub(p, at + (g32)(p - f))) last = p;
 	if (!last) return 0;
 	for (uint8_t *p = f; p <= last;) {
 		if (!memcmp(p, call_next, 5) && (p[5] & 0xf8) == 0x58 && p[5] != 0x5c) {
@@ -183,9 +262,15 @@ static uint32_t fix_function(uint8_t *f, uint8_t *end, g32 at)
 			p += 6, n++;
 			continue;
 		}
-		const int len = length(p), which = *p == 0xe8 && ncalls ? stored_math(p, end, at + (g32)(p - f)) : -1;
+		struct math_site s;
+		const int len = length(p), which = *p == 0xe8 && ncalls ? stored_math(p, end, at + (g32)(p - f), &s) : -1;
 		if (!len) break;
-		if (which >= 0) store_directly(p, at + (g32)(p - f), which);
+		const g32 here = at + (g32)(p - f), to = which < 0 ? behind_stub(p, here) : 0;
+		if (which >= 0) store_directly(p, here, &s);
+		else if (to) {
+			const g32 rel = to - (here + 5);
+			memcpy(p + 1, &rel, 4);
+		}
 		p += len;
 	}
 	return n;
@@ -205,7 +290,7 @@ uint32_t text_fix(g32 first, const uint8_t *starts, size_t nstarts, g32 text, ui
 		}
 		const g32 to = d ? at + d : text + size;
 		if (from && from >= text && to <= text + size && to > from) n += fix_function(G2H(from), G2H(to), from);
-		if (!d) return ncalls = 0, n;
+		if (!d) return ncalls = 0, stubs_from = stubs_to = 0, n;
 		at = from = to;
 	}
 }
@@ -264,7 +349,7 @@ int text_fix_test(void)
 				                  math[i].wide ? in.d[1] : (double)in.f[1], d->out[0], d->out[2], d->out[1], want[0], want[2], want[1]);
 		}
 	}
-	ncalls = 0;
+	ncalls = 0, stubs_from = stubs_to = 0;
 	low_free(page);
 	return good;
 }

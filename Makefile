@@ -117,6 +117,7 @@ check-swift:
 
 selftest:
 	"$(ENGINE_APP)/Contents/MacOS/valve32-engine" --selftest-gl --selftest "$(ENGINE_APP)/Contents/MacOS/guest/selftest.dylib"
+	"$(ENGINE_APP)/Contents/MacOS/valve32-engine" --selftest-source-gl
 
 parity: src/engine/fastlibc.h
 	$(MAKE) -C tests

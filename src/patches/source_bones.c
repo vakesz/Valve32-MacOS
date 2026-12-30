@@ -172,6 +172,23 @@ static int apply_math(struct image *img)
 		p[0] = 0xe9;
 		memcpy(p + 1, &rel, 4);
 	}
+	// Callers that discard QuaternionNormalize's float return (call; fstp %st(0)) skip x87 completely.
+	const g32 norm_void = fastlibc_code_for("_quaternion_normalize_void", NULL);
+	g32 start = 0;
+	uint32_t length = 0;
+	extern int macho_section(struct image *img, const char *seg, const char *sect, g32 *addr, uint32_t *size);
+	if (norm_void && game[4] && macho_section(img, "__TEXT", "__text", &start, &length)) {
+		uint8_t *code = G2H(start);
+		for (uint32_t off = 0; off + 7 <= length; off++) {
+			if (code[off] != 0xe8 || code[off + 5] != 0xdd || code[off + 6] != 0xd8) continue;
+			g32 rel;
+			memcpy(&rel, code + off + 1, 4);
+			if (start + off + 5 + rel != game[4]) continue;
+			const g32 nrel = norm_void - (start + off + 5);
+			memcpy(code + off + 1, &nrel, 4);
+			code[off + 5] = 0x66, code[off + 6] = 0x90;
+		}
+	}
 	return 1;
 }
 

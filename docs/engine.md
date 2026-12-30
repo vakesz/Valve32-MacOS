@@ -58,7 +58,8 @@ What it does for single games is in [games.md](games.md).
   `__jump_table` stubs and `LC_DYLD_INFO`, binds everything at load, and runs the
   initializers. The addresses in classic relocations count from segment 0.
 - Calls to other libraries that go through `jmp *pointer` in `__symbol_stub`
-  become plain jumps, since every pointer is bound at load.
+  become plain jumps, since every pointer is bound at load. In every game but the GoldSrc
+  ones, `src/engine/textfix.c` lets the call skip that jump too.
 - Most functions of 32-bit libraries learn their own address with a `call` to the
   next instruction and a `pop`. Under Rosetta the pair costs about 1 ns, one
   frame of a Source game runs very many of them, and `src/engine/textfix.c` puts
@@ -87,6 +88,8 @@ What it does for single games is in [games.md](games.md).
 
 - Each guest class becomes a real host subclass. Its methods are forwarded to the
   32-bit code, and messages to host objects go through `NSInvocation`.
+  A thread keeps the signatures of the methods it calls (`known_message`), and those that
+  take and return only words are called directly.
 - `NSRect` comes back through `objc_msgSend_stret`, `NSPoint` and `NSSize` in
   `edx:eax`, floating point in `st(0)`.
 - Do not wrap a forwarded message in `@autoreleasepool`: what it returns belongs
@@ -108,8 +111,12 @@ What it does for single games is in [games.md](games.md).
 
 - The SDL in Source games hides the pointer with a cursor rectangle holding a
   see-through cursor. That does not last when the game keeps moving the pointer
-  to the middle of its window, so Valve32 hides the pointer itself while it is over
-  such a view.
+  to the middle of its window, so Valve32 hides the pointer itself while the view
+  is active and either holds the pointer (fullscreen, relative mouse mode, or
+  recent cursor warps) or has it inside, re-hiding it if macOS reveals it again.
+- When Half-Life first enters fullscreen, macOS can hand focus to Finder as
+  the animation finishes. Valve32 activates the game once if that happens and
+  its fullscreen window is still visible on the active Space. Quiet runs skip this.
 - SDL updates its OpenGL context on the thread that draws after the window has
   changed, and AppKit stops a program that does so off the main thread. Valve32
   hands that update to the main thread and waits for it, 50 ms at most, because

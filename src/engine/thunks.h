@@ -24,6 +24,11 @@ struct hfn {
 
 void thunk_register(struct hfn *list, size_t n);
 void gl_buffer_bound(uint32_t target, uint32_t buf);	// gl_special.c: what it remembers of buffers
+void gl_buffer_bound_quiet(uint32_t target, uint32_t buf);
+void gl_special_before_flush(void);
+void gl_special_near_tables(g32 *in_reach_out, g32 *near_of_buf_out);
+void gl_special_check_context(void);
+int gl_buffer_already_bound(uint32_t target, uint32_t buf);
 void gl_buffer_written(g32 at, uint32_t size);		// ...: guest code wrote there after unmapping it
 void gl_buffer_bindings_unknown(void);
 void gl_made_current(void *context);
@@ -48,6 +53,8 @@ void thunks_pthread_init(void);
 void thunks_cxx_init(void);
 void thunks_libc2_init(void);
 void thunks_objc_init(void);
+void objc_mouse_associated(int on);
+void objc_mouse_warped(void);
 void thunks_apple_init(void);
 void thunks_gl_init(void);
 void thunks_libc3_init(void);
@@ -86,6 +93,7 @@ FILE *gfile_host(g32 gf);
 g32 gfile_new(FILE *h);
 
 // Optional guest-side immediate-mode command buffer.
+void fastlibc_set_c_locale(int is_c);
 g32 gl_batch_stub(const char *name, g32 fallback);
 g32 gl_map_stub(const char *name, g32 host);	// gl_special.c
 void gl_batch_before(const char *name);
@@ -101,6 +109,13 @@ void gl_batch_after(const struct hfn *h, const uint32_t *args, uint32_t result);
 int gl_state_cache_query(const struct hfn *h, const uint32_t *args, uint32_t *out);
 uint32_t gl_batch_draw_state(void);
 int gl_batch_test(void);
+g32 gl_source_batch_stub(const char *name, g32 fallback);
+void gl_source_batch_before(const char *name);
+void gl_source_batch_after(const struct hfn *h, const uint32_t *args, uint32_t result);
+void gl_source_batch_context_changed(void *ctx);
+void gl_source_batch_context_destroyed(void *ctx);
+void gl_source_batch_stack_freed(g32 lo);
+int gl_source_batch_test(void);
 uint8_t gl_batch_class(const char *name);
 uint8_t gl_batch_tracked(const char *name);
 g32 gl_batch_vgui_text_stub(void);

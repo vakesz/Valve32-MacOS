@@ -325,6 +325,7 @@ static void draws_frames(void)
 void gl_made_current(void *context)
 {
 	static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+	gl_source_batch_context_changed(context);
 	if (context) draws_frames();
 	if (!context || context == gl_last_context) return;
 	pthread_mutex_lock(&lock);

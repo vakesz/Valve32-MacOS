@@ -154,7 +154,28 @@ static struct mapping *maps[BUCKETS];
 static int64_t bound[4] = { -1, -1, -1, -1 };
 static CGLContextObj bound_in;
 static int many_contexts;
+enum { NEAR_BUFS = 65536 };
 static g32 *in_reach;			// for the vertices and for the indices: near (see below) of the buffer bound there, or 0
+static g32 *near_of_buf;		// by GLuint buffer name (< NEAR_BUFS): near when mapped-free and at_once, else 0
+static pthread_once_t near_once = PTHREAD_ONCE_INIT;
+
+static void alloc_near_tables(void)
+{
+	in_reach = G2H(low_pages(4096, PROT_READ | PROT_WRITE));
+	near_of_buf = G2H(low_pages(NEAR_BUFS * sizeof(g32), PROT_READ | PROT_WRITE));
+}
+static void ensure_near_tables(void) { pthread_once(&near_once, alloc_near_tables); }
+void gl_special_near_tables(g32 *in_reach_out, g32 *near_of_buf_out)
+{
+	ensure_near_tables();
+	if (in_reach_out) *in_reach_out = H2G(in_reach);
+	if (near_of_buf_out) *near_of_buf_out = H2G(near_of_buf);
+}
+static void sync_near(const struct mapping *m)
+{
+	if (!near_of_buf || !m || !m->buf || m->buf >= NEAR_BUFS) return;
+	near_of_buf[m->buf] = m->at_once && !m->host && !many_contexts ? m->near : 0;
+}
 
 static int64_t *binding_known(GLenum target)
 {
@@ -163,6 +184,7 @@ static int64_t *binding_known(GLenum target)
 		if (bound_in) {
 			many_contexts = 1;
 			if (in_reach) in_reach[0] = in_reach[1] = 0;
+			if (near_of_buf) memset(near_of_buf, 0, NEAR_BUFS * sizeof(g32));
 		}
 		else bound_in = now;
 	}
@@ -174,6 +196,10 @@ static int64_t *binding_known(GLenum target)
 	case GL_PIXEL_UNPACK_BUFFER: return &bound[3];
 	default: return NULL;
 	}
+}
+void gl_special_check_context(void)
+{
+	if (bound_in) (void)binding_known(GL_ARRAY_BUFFER);
 }
 // ---- buffers that stay mapped
 // Source maps a buffer about 3000 times per frame, tells what it wrote and unmaps it. On a
@@ -194,10 +220,11 @@ static void now_bound(GLenum target, GLuint buf)
 static void far_again(struct mapping *m)
 {
 	if (!m->near) return;
-	for (int i = 0; i < 2; i++) if (in_reach[i] == m->near) in_reach[i] = 0;
+	if (in_reach) for (int i = 0; i < 2; i++) if (in_reach[i] == m->near) in_reach[i] = 0;
 	near_total -= m->block_size;
 	low_free(m->block);
 	m->near = 0;
+	sync_near(m);
 }
 static int stays_mapped(void);
 static void come_near(struct mapping *m, void *host)
@@ -216,19 +243,33 @@ static void come_near(struct mapping *m, void *host)
 	m->block = block, m->near = (g32)to + in_page, m->block_size = size, near_total += size;
 	gfree(m->shadow);
 	m->shadow = 0, m->cap = 0;
+	sync_near(m);
 }
 static int pendings;			// occlusion queries, see below
 static uint32_t fetched_in;		// the frame of the last fetch
 static void fetch_queries(void);
 static void take_late_writes(void);
 static _Atomic int late_writes;
-void gl_buffer_bound(GLenum target, GLuint buf)
+int gl_buffer_already_bound(GLenum target, GLuint buf)
+{
+	int64_t *b = binding_known(target);
+	return b && *b == (int64_t)buf;
+}
+void gl_special_before_flush(void)
 {
 	if (__builtin_expect(atomic_load_explicit(&late_writes, memory_order_acquire), 0)) take_late_writes();
 	if (pendings && fetched_in != frames_shown) fetch_queries();	// a frame begins
+}
+void gl_buffer_bound_quiet(GLenum target, GLuint buf)
+{
 	int64_t *b = binding_known(target);
 	if (b) *b = buf;
 	now_bound(target, buf);
+}
+void gl_buffer_bound(GLenum target, GLuint buf)
+{
+	gl_special_before_flush();
+	gl_buffer_bound_quiet(target, buf);
 }
 void gl_buffer_bindings_unknown(void)
 {
@@ -306,6 +347,7 @@ static void forget_buffers(GLsizei n, const GLuint *names)
 {
 	for (GLsizei i = 0; i < n; i++) {
 		for (int t = 0; t < 4; t++) if (bound[t] == names[i]) bound[t] = 0;
+		if (near_of_buf && names[i] < NEAR_BUFS) near_of_buf[names[i]] = 0;
 		for (struct mapping **p = &maps[names[i] % BUCKETS]; *p; p = &(*p)->next) {
 			struct mapping *m = *p;
 			if (m->buf != names[i]) continue;
@@ -501,6 +543,7 @@ static void t_glBufferParameteriAPPLE(uint32_t *args, struct hres *r)
 	struct mapping *m = mapping_for(A(0), 1);
 	if (A(1) == GL_BUFFER_FLUSHING_UNMAP_APPLE) m->told = !A(2);
 	if (A(1) == GL_BUFFER_SERIALIZED_MODIFY_APPLE) m->at_once = !A(2);
+	sync_near(m);
 	now_bound(A(0), m->buf);
 }
 static void t_glMapBuffer(uint32_t *args, struct hres *r)
@@ -521,7 +564,8 @@ static void t_glMapBuffer(uint32_t *args, struct hres *r)
 	if (m->times >= 0 && m->times < NEAR_TIMES) m->times++;
 	if (m->near) {			// the game reads it, or wants to wait for the draws
 		m->host = h;
-		if (in_reach && A(0) - GL_ARRAY_BUFFER < 2) in_reach[A(0) - GL_ARRAY_BUFFER] = 0;
+		sync_near(m);
+		if (in_reach) in_reach[0] = in_reach[1] = 0;
 		RET(h ? m->near : 0);
 		return;
 	}
@@ -545,7 +589,10 @@ static void t_glUnmapBuffer(uint32_t *args, struct hres *r)
 		come_near(m, m->host);
 	if (m) m->host = NULL;
 	RET(glUnmapBuffer(A(0)));
-	if (m) now_bound(A(0), m->buf);
+	if (m) {
+		sync_near(m);
+		now_bound(A(0), m->buf);
+	}
 }
 // 32-bit code for the three calls, which goes to the host when the buffer bound is not near
 g32 gl_map_stub(const char *name, g32 host)
@@ -553,7 +600,7 @@ g32 gl_map_stub(const char *name, g32 host)
 	const int map = !strcmp(name, "_glMapBuffer") || !strcmp(name, "_glMapBufferARB"), unmap = !strcmp(name, "_glUnmapBuffer") || !strcmp(name, "_glUnmapBufferARB");
 	if (playing_goldsrc || (!map && !unmap && strcmp(name, "_glFlushMappedBufferRangeAPPLE"))) return 0;
 	static g32 page, used;
-	if (!page) page = low_pages(4096, PROT_READ | PROT_WRITE | PROT_EXEC), in_reach = G2H(low_pages(4096, PROT_READ | PROT_WRITE));
+	if (!page) { page = low_pages(4096, PROT_READ | PROT_WRITE | PROT_EXEC); ensure_near_tables(); }
 	const g32 at = page + used, table = H2G(in_reach);
 	uint8_t *const start = G2H(at), *p = start, *to_host[3] = { NULL };
 #define PUT(...) do { const uint8_t b[] = { __VA_ARGS__ }; memcpy(p, b, sizeof b); p += sizeof b; } while (0)
@@ -659,6 +706,7 @@ static void t_glBindVertexArrayAPPLE(uint32_t *args, struct hres *r)
 	(void)r;
 	glBindVertexArrayAPPLE(A(0));
 	bound[1] = -1;		// the element buffer belongs to the arrays
+	if (in_reach) in_reach[1] = 0;
 }
 
 static struct hfn gls[] = {

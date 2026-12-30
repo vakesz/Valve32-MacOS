@@ -18,6 +18,7 @@
 #include <pthread.h>
 #include <sys/mman.h>
 #include <ctype.h>
+#include <time.h>
 #include "thunks.h"
 
 @interface NSInvocation (Private)
@@ -597,17 +598,51 @@ static void update_context(NSOpenGLContext *context)
 // An SDL game hides the pointer with a cursor rectangle that holds a see-through
 // cursor. When the game also puts the pointer back to the middle of the window at
 // every move, the arrow returns although nobody set it. So the pointer is really
-// hidden while it is over such a view.
+// hidden while the view is active and either holds the pointer (fullscreen,
+// dissociated relative mode, or recent warps) or has the pointer inside it.
 static NSView *clear_view;		// the SDLView whose cursor is see-through
+static int relative_mouse;		// CGAssociateMouseAndMouseCursorPosition(false)
+static uint64_t last_warp_ns;		// last CGWarpMouseCursorPosition / CGDisplayMoveCursorToPoint
 static void follow_pointer(void)
 {
 	static BOOL hidden;
 	NSWindow *w = clear_view.window;
-	BOOL want = !quiet && w.isKeyWindow && NSApp.active &&
-	            NSPointInRect([clear_view convertPoint:w.mouseLocationOutsideOfEventStream fromView:nil], clear_view.bounds);
-	if (want == hidden) return;
+	BOOL active = !quiet && clear_view && w.isKeyWindow && NSApp.active;
+	BOOL full = w && (((w.styleMask & NSWindowStyleMaskFullScreen) != 0) ||
+			  (!(w.styleMask & NSWindowStyleMaskTitled) && w.screen &&
+			   w.frame.size.width >= w.screen.visibleFrame.size.width - 1 &&
+			   w.frame.size.height >= w.screen.visibleFrame.size.height - 1));
+	uint64_t warp = __atomic_load_n(&last_warp_ns, __ATOMIC_RELAXED);
+	BOOL warped = warp && (clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - warp) < 250000000ULL;
+	BOOL captured = __atomic_load_n(&relative_mouse, __ATOMIC_RELAXED) || full || warped;
+	BOOL in_rect = active && !captured &&
+		       NSPointInRect([clear_view convertPoint:w.mouseLocationOutsideOfEventStream fromView:nil], clear_view.bounds);
+	BOOL want = active && (captured || in_rect);
+	if (want == hidden) {
+		if (want) {
+			OLD_CALLS_BEGIN
+			BOOL vis = CGCursorIsVisible();
+			OLD_CALLS_END
+			if (vis) {
+				[NSCursor unhide];
+				[NSCursor hide];
+			}
+		}
+		return;
+	}
 	hidden = want;
 	if (want) [NSCursor hide]; else [NSCursor unhide];
+}
+void objc_mouse_associated(int on)
+{
+	int rel = !on;
+	if (__atomic_exchange_n(&relative_mouse, rel, __ATOMIC_RELAXED) == rel) return;
+	if (pthread_main_np()) follow_pointer();
+	else dispatch_async(dispatch_get_main_queue(), ^{ follow_pointer(); });
+}
+void objc_mouse_warped(void)
+{
+	__atomic_store_n(&last_warp_ns, clock_gettime_nsec_np(CLOCK_UPTIME_RAW), __ATOMIC_RELAXED);
 }
 static BOOL see_through(NSCursor *c)
 {
@@ -646,6 +681,47 @@ static BOOL same_cursor_rect(NSView *view)
 	return n == 1 && rect_asked.view == view && rect_asked.cursor == rect_there.cursor && !memcmp(rect_asked.at, rect_there.at, sizeof rect_asked.at);
 }
 
+// SDL sends the same dozen messages in every frame. Asking for a method's signature and
+// making an invocation costs far more than most of them, so each thread remembers the
+// signatures, and a method that takes and returns only words is called straight away.
+enum { PLAIN_MAX = 4 };
+struct message { Class of; SEL sel; NSMethodSignature *sig; int plain; const char *arg[PLAIN_MAX], *result; };
+static int is_word(const char *t)
+{
+	t = skipq(t);
+	return *t && strchr("cCsSiIlLqQB@#:*^", *t) && !(t[0] == '^' && t[1] == '@');
+}
+static struct message *known_message(id target, SEL sel)
+{
+	static __thread struct message known[128];
+	Class of = object_getClass(target);
+	struct message *m = &known[((uintptr_t)of >> 4 ^ (uintptr_t)(void *)sel >> 3 ^ (uintptr_t)(void *)sel >> 10) % 128];
+	if (m->of == of && m->sel == sel) return m;
+	// one that the object only passes on may differ between two of a class
+	if (!class_getInstanceMethod(of, sel)) return NULL;
+	NSMethodSignature *sig = [target methodSignatureForSelector:sel];
+	if (!sig) return NULL;
+	[m->sig release];
+	*m = (struct message){ .of = of, .sel = sel, .sig = [sig retain], .result = sig.methodReturnType };
+	const NSUInteger n = sig.numberOfArguments;
+	m->plain = n <= 2 + PLAIN_MAX && (is_word(m->result) || *skipq(m->result) == 'v') ? (int)n - 2 : -1;
+	for (NSUInteger i = 2; i < n && m->plain >= 0; i++)
+		if (!is_word(m->arg[i - 2] = [sig getArgumentTypeAtIndex:i])) m->plain = -1;
+	return m;
+}
+static uint64_t send_plain(id target, const struct message *m, const uint32_t *ga)
+{
+	uint64_t v[PLAIN_MAX] = {0};
+	for (int i = 0; i < m->plain; i++) {
+		g32 none;
+		ga += arg_g2h(m->arg[i], ga, &v[i], &none);
+		const char t = *skipq(m->arg[i]);
+		if (t == 'c') v[i] = (uint32_t)(int32_t)(int8_t)v[i];
+		if (t == 's') v[i] = (uint32_t)(int32_t)(int16_t)v[i];
+	}
+	return ((uint64_t (*)(id, SEL, uint64_t, uint64_t, uint64_t, uint64_t))objc_msgSend)(target, m->sel, v[0], v[1], v[2], v[3]);
+}
+
 static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 		      const uint32_t *ga, struct hres *r, g32 sret)
 {
@@ -667,8 +743,10 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 			rect_there.view = target, rect_there.cursor = cursor, memcpy(rect_there.at, ga, 16);
 		}
 		if (selname[0] == 'p' && !strcmp(selname, "performSelectorOnMainThread:withObject:waitUntilDone:") &&
-		    ga[0] && !strcmp(G2H(ga[0]), "invalidateCursorRectsForView:") && same_cursor_rect(objc_unwrap(ga[1])))
+		    ga[0] && !strcmp(G2H(ga[0]), "invalidateCursorRectsForView:") && same_cursor_rect(objc_unwrap(ga[1]))) {
+			if (clear_view) follow_pointer();
 			return;
+		}
 		if (selname[0] == 'n' && target == NSApp && !strcmp(selname, "nextEventMatchingMask:untilDate:inMode:dequeue:")) {
 			NSEvent *e = [NSApp nextEventMatchingMask:ga[0] untilDate:objc_unwrap(ga[1]) inMode:objc_unwrap(ga[2]) dequeue:(ga[3] & 0xff) != 0];
 			if (clear_view && e) follow_pointer();
@@ -761,12 +839,16 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 		return;
 	}
 	NSMethodSignature *sig;
+	NSInvocation *inv = nil;
+	struct message *known = super_cls ? NULL : known_message(target, hsel);
+	const struct message message = known ? *known : (struct message){ .plain = -1 };	// the one kept may change meanwhile
+	uint64_t word = 0;
 	if (super_cls) {
 		Method m = object_isClass(target) ? class_getClassMethod(super_cls, hsel)
 						  : class_getInstanceMethod(super_cls, hsel);
 		sig = m ? [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(m)] : nil;
 	} else {
-		sig = [target methodSignatureForSelector:hsel];
+		sig = known ? message.sig : [target methodSignatureForSelector:hsel];
 	}
 	if (!sig) {
 		fprintf(stderr, "[valve32] objc: %s does not respond to %s\n",
@@ -775,14 +857,17 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 	}
 	// Our own reference: the message may be -release on the guest's autorelease
 	// pool, which would otherwise free this invocation in the middle of -invoke.
-	NSInvocation *inv = [[NSInvocation invocationWithMethodSignature:sig] retain];
-	inv.target = target;
-	inv.selector = hsel;
+	[sig retain];		// one kept may be dropped by a message inside this one
+	if (message.plain < 0) {
+		inv = [[NSInvocation invocationWithMethodSignature:sig] retain];
+		inv.target = target;
+		inv.selector = hsel;
+	}
 	uint8_t buf[64];
 	g32 outp[16] = {0};
 	id outv[16] = {nil};
 	NSUInteger n = sig.numberOfArguments;
-	for (NSUInteger i = 2; i < n && i < 16; i++) {
+	for (NSUInteger i = 2; inv && i < n && i < 16; i++) {
 		const char *t = [sig getArgumentTypeAtIndex:i];
 		memset(buf, 0, sizeof buf);
 		ga += arg_g2h(t, ga, buf, &outp[i]);
@@ -797,6 +882,7 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 	@try {
 		if (super_cls) [inv invokeUsingIMP:object_isClass(target) ? method_getImplementation(class_getClassMethod(super_cls, hsel))
 									   : class_getMethodImplementation(super_cls, hsel)];
+		else if (!inv) word = send_plain(target, &message, ga);
 		else [inv invoke];
 	} @catch (NSException *e) {
 		// guest code cannot catch host exceptions: report where it was thrown
@@ -816,10 +902,12 @@ static void call_host(id target, Class super_cls, SEL hsel, const char *selname,
 	const char *rt = sig.methodReturnType;
 	if (*skipq(rt) != 'v') {
 		uint8_t rv[64] = {0};
-		[inv getReturnValue:rv];
+		if (inv) [inv getReturnValue:rv];
+		else memcpy(rv, &word, 8);
 		ret_h2g(rt, rv, r, sret);
 	}
 	[inv release];
+	[sig release];
 	sync_nsapp();
 }
 
@@ -1989,6 +2077,29 @@ static void no_sheet(id self, SEL _cmd, NSWindow *window, void (^done)(NSModalRe
 }
 static void stay_behind(id self, SEL _cmd, NSUInteger how) { (void)self; (void)_cmd; (void)how; }
 static BOOL stay_behind_too(id self, SEL _cmd, NSUInteger how) { (void)self; (void)_cmd; (void)how; return YES; }
+
+// When Half-Life starts in its own Space, WindowServer can give Finder
+// the menu bar and focus at the end of the animation. Finish activating
+// the first fullscreen window only if the game still owns the screen.
+static void focus_fullscreen_start(void)
+{
+	NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+	__block id observer;
+	observer = [center addObserverForName:NSWindowDidEnterFullScreenNotification object:nil queue:nil
+		usingBlock:^(NSNotification *note) {
+			[center removeObserver:observer];
+			NSWindow *window = note.object;
+			dispatch_async(dispatch_get_main_queue(), ^{
+				if (![window isVisible] || ![window isOnActiveSpace] || NSApp.hidden ||
+				    !(window.styleMask & NSWindowStyleMaskFullScreen)) return;
+				NSRunningApplication *front = NSWorkspace.sharedWorkspace.frontmostApplication;
+				if (![front.bundleIdentifier isEqualToString:@"com.apple.finder"]) return;
+				[NSApp activateIgnoringOtherApps:YES];
+				[window makeKeyAndOrderFront:nil];
+			});
+		}];
+}
+
 void valve32_early_app(void)
 {
 	if (quiet) {
@@ -2011,6 +2122,7 @@ void valve32_early_app(void)
 	}
 	if (!c || ![c isSubclassOfClass:[NSApplication class]]) c = [NSApplication class];
 	[c sharedApplication];
+	if (!quiet && playing_goldsrc == HALF_LIFE) focus_fullscreen_start();
 	[NSApp setActivationPolicy:quiet ? NSApplicationActivationPolicyAccessory : NSApplicationActivationPolicyRegular];
 	if (quiet) [[[NSProcessInfo processInfo] beginActivityWithOptions:NSActivityUserInitiated | NSActivityLatencyCritical reason:@"test run"] retain];
 	else [NSApp activateIgnoringOtherApps:YES];

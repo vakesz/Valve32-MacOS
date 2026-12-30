@@ -74,8 +74,20 @@ static uint32_t w_GetCurrentEventButtonState(void)
 }
 static int w_CGDisplayHideCursor(uint32_t display) { return quiet ? 0 : CGDisplayHideCursor(display); }
 static int w_CGDisplayShowCursor(uint32_t display) { return quiet ? 0 : CGDisplayShowCursor(display); }
-static int w_CGAssociateMouseAndMouseCursorPosition(int on) { return quiet ? 0 : CGAssociateMouseAndMouseCursorPosition(on != 0); }
-static int w_CGWarpMouseCursorPosition(float x, float y) { return quiet ? 0 : CGWarpMouseCursorPosition(CGPointMake(x, y)); }
+static int w_CGAssociateMouseAndMouseCursorPosition(int on)
+{
+	if (quiet) return 0;
+	int rc = CGAssociateMouseAndMouseCursorPosition(on != 0);
+	if (rc == 0) objc_mouse_associated(on != 0);
+	return rc;
+}
+static int w_CGWarpMouseCursorPosition(float x, float y)
+{
+	if (quiet) return 0;
+	int rc = CGWarpMouseCursorPosition(CGPointMake(x, y));
+	if (rc == 0) objc_mouse_warped();
+	return rc;
+}
 static int32_t w_CFArrayGetCount(CFArrayRef a) { return (int32_t)CFArrayGetCount(a); }
 static const void *w_CFArrayGetValueAtIndex(CFArrayRef a, int32_t i) { return CFArrayGetValueAtIndex(a, i); }
 static int32_t w_CFDataGetLength(CFDataRef d) { return !d ? 0 : (int32_t)CFDataGetLength(d); }
@@ -428,7 +440,7 @@ static void t_CGLSetCurrentContext(uint32_t *args, struct hres *r)
 	gl_made_current(c);
 	r->rax = (uint32_t)CGLSetCurrentContext(c);
 }
-static int w_CGLDestroyContext(CGLContextObj c) { cpu_thread_words()[CONTEXT_WORD] = 0; return CGLDestroyContext(c); }
+static int w_CGLDestroyContext(CGLContextObj c) { cpu_thread_words()[CONTEXT_WORD] = 0; gl_source_batch_context_destroyed(c); return CGLDestroyContext(c); }
 
 static struct hfn apple[] = {
 	// CoreFoundation

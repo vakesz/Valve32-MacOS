@@ -20,6 +20,7 @@
 
 #define OUR_MUTEX_SIG 0x4d334d58	// "XM3M"
 #define OUR_COND_SIG  0x4d334358
+#define LAZY_COND_SIG 0x4d33434c	// "XM3L": cond initialized without host hcond yet
 #define SIG_MUTEX_INIT     0x32AAABA7
 #define SIG_MUTEX_ERRCHK   0x32AAABA1
 #define SIG_MUTEX_RECURSE  0x32AAABA2
@@ -141,34 +142,39 @@ static void t_mutexattr_setpshared(uint32_t *args, struct hres *r) { ((uint32_t 
 // The host's condition has a mutex of its own, held from before the guest's is given
 // back until the thread waits, so a signal in between is not lost.
 struct hcond { pthread_mutex_t lock; pthread_cond_t cond; };
-struct gcond { uint32_t sig, unused, host[2]; _Atomic uint32_t waiters; };	// without waiters 32-bit code need not signal
+struct gcond { _Atomic uint32_t sig; uint32_t unused, host[2]; _Atomic uint32_t waiters; };	// without waiters 32-bit code need not signal
 
 static struct hcond *host_cond(g32 g)
 {
 	struct gcond *w = G2H(g);
 	uint64_t hp;
-	if (w->sig != OUR_COND_SIG) {
+	if (atomic_load_explicit(&w->sig, memory_order_acquire) != OUR_COND_SIG) {
 		pthread_mutex_lock(&create_lock);
-		if (w->sig != OUR_COND_SIG) {
+		if (atomic_load_explicit(&w->sig, memory_order_relaxed) != OUR_COND_SIG) {
 			struct hcond *c = malloc(sizeof *c);
 			pthread_mutex_init(&c->lock, NULL);
 			pthread_cond_init(&c->cond, NULL);
 			hp = (uint64_t)(uintptr_t)c;
 			memcpy(w->host, &hp, 8);
 			w->waiters = 0;
-			atomic_thread_fence(memory_order_release);
-			w->sig = OUR_COND_SIG;
+			atomic_store_explicit(&w->sig, OUR_COND_SIG, memory_order_release);
 		}
 		pthread_mutex_unlock(&create_lock);
 	}
 	memcpy(&hp, w->host, 8);
 	return (struct hcond *)(uintptr_t)hp;
 }
-static void t_cond_init(uint32_t *args, struct hres *r) { memset(G2H(A(0)), 0, 28); host_cond(A(0)); RET(0); }
+static void t_cond_init(uint32_t *args, struct hres *r)
+{
+	struct gcond *w = G2H(A(0));
+	memset(w, 0, 28);
+	atomic_store_explicit(&w->sig, LAZY_COND_SIG, memory_order_release);
+	RET(0);
+}
 static void t_cond_destroy(uint32_t *args, struct hres *r)
 {
 	struct gcond *w = G2H(A(0));
-	if (w->sig == OUR_COND_SIG) {
+	if (atomic_load_explicit(&w->sig, memory_order_acquire) == OUR_COND_SIG) {
 		struct hcond *c = host_cond(A(0));
 		// threads just woken up may not have left yet
 		for (int i = 0; i < 1000 && w->waiters; i++) usleep(100);
@@ -183,6 +189,8 @@ static void t_cond_destroy(uint32_t *args, struct hres *r)
 }
 static void t_cond_signal(uint32_t *args, struct hres *r)
 {
+	struct gcond *w = G2H(A(0));
+	if (atomic_load_explicit(&w->sig, memory_order_acquire) == LAZY_COND_SIG) { RET(0); return; }
 	struct hcond *c = host_cond(A(0));
 	pthread_mutex_lock(&c->lock);
 	pthread_cond_signal(&c->cond);
@@ -191,6 +199,8 @@ static void t_cond_signal(uint32_t *args, struct hres *r)
 }
 static void t_cond_broadcast(uint32_t *args, struct hres *r)
 {
+	struct gcond *w = G2H(A(0));
+	if (atomic_load_explicit(&w->sig, memory_order_acquire) == LAZY_COND_SIG) { RET(0); return; }
 	struct hcond *c = host_cond(A(0));
 	pthread_mutex_lock(&c->lock);
 	pthread_cond_broadcast(&c->cond);
