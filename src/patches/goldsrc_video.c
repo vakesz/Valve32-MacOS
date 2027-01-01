@@ -1,6 +1,7 @@
 // Render classic aspect ratios into the desktop fullscreen backbuffer.
 #include "../engine/patches.h"
 #include <string.h>
+#include <sys/mman.h>
 #include <ApplicationServices/ApplicationServices.h>
 static g32 video, addmode;
 static g32 window_rect, update_window_vars;
@@ -55,6 +56,20 @@ static int keep_scaled_picture(struct image *img)
  memcpy(p+4,low,sizeof low);
  return 1;
 }
+// gl_vsync is on unless config.cfg says otherwise. Only that default changes here: config.cfg
+// runs later, so what the player chose stays.
+static int start_without_vsync(struct image *img)
+{
+ struct { g32 name, string; } *cvar;
+ g32 at=macho_local_sym(img,"_gl_vsync");
+ if(!at)return 0;
+ cvar=G2H(at);
+ if(strcmp(G2H(cvar->name),"gl_vsync")||strcmp(G2H(cvar->string),"1"))return 0;
+ g32 off=low_pages(4096,PROT_READ|PROT_WRITE);
+ strcpy(G2H(off),"0");
+ cvar->string=off;
+ return 1;
+}
 static int apply(struct image *img)
 {
  g32 fn=macho_local_sym(img,"__Z18SetupSDLVideoModesv");
@@ -84,9 +99,9 @@ static int apply(struct image *img)
    memcpy(call + 1, &rel, sizeof rel);
   }
  }
- return keep_scaled_picture(img);
+ return start_without_vsync(img)&&keep_scaled_picture(img);
 }
 const struct guest_patch patch_goldsrc_video={
  .library="hw.dylib", .sha256="df2a9e439cd6bbd0110741336e96b97824c777e092e6c4cb8e6fce75c41fbd6a",
- .game="GoldSrc", .what="offers classic desktop-fullscreen resolutions and fixes startup and loading display and low video quality", .apply=apply,
+ .game="GoldSrc", .what="offers classic desktop-fullscreen resolutions and fixes startup and loading display and low video quality, and turns vsync off by default", .apply=apply,
 };

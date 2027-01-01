@@ -15,7 +15,8 @@ the games they name (`goldsrc_game` in `src/engine/main.c` tells which one runs)
 - **Video settings** (`src/patches/goldsrc_video.c`): fullscreen is always the
   desktop's own resolution. The engine draws at the chosen one off screen and
   scales the picture. Low video quality turned that scaling off; it now only goes
-  without multisampling and anisotropic textures.
+  without multisampling and anisotropic textures. Vsync is off until the player
+  turns it on: the patch changes the default of `gl_vsync`, and `config.cfg` wins.
 - **Half-Life menus** (`src/patches/goldsrc_gameui.c`): the Mac dialog still creates
   mouse, joystick, video and microphone controls that the current resource files
   leave in the top left corner. Valve32 positions them when the dialog opens.
@@ -183,6 +184,9 @@ neighbors overlap by one pixel.
 - Maps and sounds of a server come over HTTP through libcurl, which `src/engine/curl.c` passes on
   to the Mac's own. They land in `cstrike/download`. With `cl_downloadfilter "none"` the
   game does not try and stops with "Map is missing".
+- Vsync is off until the player turns it on. Source takes the video settings of a first start
+  from `bin/dxsupport_mac.cfg`, and `t_fopen` in `src/engine/libc.c` gives it a copy with
+  `mat_vsync` at 0. The player's choice is in `videoconfig_mac.cfg`, which wins.
 - Source keeps its settings in Steam Cloud as well, in
   `userdata/<account>/<app>/remote/cfg/config.cfg` of the Steam folder, and that copy wins
   over `cfg/config.cfg`. Tests must put both back.

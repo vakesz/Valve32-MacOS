@@ -110,6 +110,37 @@ static FILE *shipped_shader_list(const char *path)
 	return f;
 }
 
+// Source takes the video settings of a first start from dxsupport_mac.cfg, which turns vsync
+// on for most graphics cards. The game reads a copy with it off. What the player chooses is
+// kept in another file, which wins.
+static FILE *without_vsync(const char *path, FILE *f)
+{
+	static const char list[] = "/dxsupport_mac.cfg", key[] = "\"ConVar.mat_vsync\"";
+	size_t n = strlen(path);
+	struct stat st;
+	if (n < sizeof list - 1 || strcasecmp(path + n - (sizeof list - 1), list) || fstat(fileno(f), &st) ||
+	    st.st_size <= 0 || st.st_size > 1 << 20) return f;
+	char *text = malloc((size_t)st.st_size + 1);
+	FILE *copy = text ? tmpfile() : NULL;
+	size_t size = copy ? fread(text, 1, (size_t)st.st_size, f) : 0;
+	if (size == (size_t)st.st_size) {
+		text[size] = 0;
+		for (char *p = text; (p = strstr(p, key)); ) {
+			p += sizeof key - 1;
+			p += strspn(p, " \t");
+			if (!strncmp(p, "\"1\"", 3)) p[1] = '0';
+		}
+		if (fwrite(text, 1, size, copy) == size && !fflush(copy)) {
+			FILE *was = f;
+			f = copy, copy = was;
+		}
+	}
+	free(text);
+	if (copy) fclose(copy);
+	rewind(f);
+	return f;
+}
+
 _Atomic uint32_t files_created;
 static void t_fopen(uint32_t *args, struct hres *r)
 {
@@ -120,6 +151,7 @@ static void t_fopen(uint32_t *args, struct hres *r)
 	if (f && playing_goldsrc && !fstat(fileno(f), &st) && S_ISDIR(st.st_mode)) fclose(f), f = NULL, errno = EISDIR;
 	if (*(char *)G2H(A(1)) != 'r') files_created++;
 	else if (!f) f = shipped_shader_list(G2H(A(0)));
+	else if (!playing_goldsrc) f = without_vsync(G2H(A(0)), f);
 	if (!f) LOG("fopen(%s, %s): %s\n", (char *)G2H(A(0)), (char *)G2H(A(1)), strerror(errno));	// with -v
 	RET(gfile_new(f));
 }
